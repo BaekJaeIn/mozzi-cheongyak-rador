@@ -61,7 +61,7 @@ export interface AnalyzeSummary {
 }
 
 /** 변경 3: 분석 판 — 이 코드로 분석한 공고 (BR-U3-D30) */
-export const ANALYSIS_VERSION = 3; // 변경 4 BR-U3-E34: 신청 대상 추출
+export const ANALYSIS_VERSION = 4; // 변경 4 BR-U3-E34: 신청 대상 추출, 변경 5 BR-U3-F63: 거주 시·군·맞벌이 크기별·자녀 가산
 
 async function analyzeOne(
   deps: AnalyzeDeps,

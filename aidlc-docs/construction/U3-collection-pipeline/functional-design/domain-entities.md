@@ -232,3 +232,67 @@ interface Extraction {
 ### 정규화 판
 
 - `NORMALIZE_VERSION = 4`를 변경 감지 해시 입력에 넣는다 → 배포 뒤 첫 수집에서 모든 공고가 "바뀜"으로 다시 저장된다(지역·대상·제목 분류 주택형 다시 계산, 분석 다시 대기 — BR-U3-E40)
+
+---
+
+## 변경 요청 5 (2026-12-08) — 시 도시공사 수집
+
+> 근거: requirements §12 (C5-D1~D6), 계획 `U3-collection-pipeline-change-5-functional-design-plan.md` 답 Q1=A(원문 = 공고문 PDF), Q2=B(정정 공고가 원래 공고를 대신). 규칙은 business-rules §13.
+
+### 소스 값 (U1 검사 제약 추가)
+
+| 값 | 기관 | 사이트 | 지역 | 묶음 |
+|---|---|---|---|---|
+| `anyang_uc` | 안양도시공사 | `https://auchome.auc.or.kr` | 경기 안양시 | crawl (05:10) |
+| `gwangmyeong_uc` | 광명도시공사 | `https://house.gmuc.co.kr` | 경기 광명시 | crawl (05:10) |
+
+```ts
+type CollectSource = "applyhome" | "lh_rental" | "gh" | "sh" | "anyang_uc" | "gwangmyeong_uc";
+
+/** 같은 업체 시스템을 쓰는 시 도시공사 사이트 (하나의 수집기) */
+interface CityCorpSite {
+  source: "anyang_uc" | "gwangmyeong_uc";
+  base: string;            // https://auchome.auc.or.kr
+  provider: string;        // "안양도시공사"
+  label: string;           // 화면 출처 이름 = provider
+  sido: "경기";
+  sigungu: string;         // "안양시"
+  /** 제목 "청년임대주택" → 청년·신혼 (C5-D4). 광명은 없음 */
+  youthRentalAudiences?: NoticeAudience[];
+}
+```
+
+### 원재료 (`RawNotice`) — 기존 칸으로
+
+| 칸 | 값 |
+|---|---|
+| `sourceNoticeNo` | 글번호(`Noticeid`, 예: "281") |
+| `title` | 목록 제목(앞뒤 공백 정리) |
+| `provider` | 사이트 `provider` |
+| `location` | 본문 "대상주택 :" 줄의 괄호 안 주소(광명), 없으면 null |
+| `sigungu` | 사이트 `sigungu` |
+| `dates` | 공고일 = 상세 작성 일시의 날짜, 접수 시작·끝 = 본문 접수 줄 |
+| `originalUrl` | **공고문 PDF 주소**, 없으면 상세 글 주소 (Q1=A) |
+| `attachments` | 첨부 전체 (이름에서 " : 숫자" 크기 제거) |
+| `locationTexts` | [`location`] (있을 때) |
+| `hintTexts` | 본문 "신청대상·공급대상" 줄 (대상 찾기용) |
+| `raw` | `{ title, noticeId, writtenAt, body(앞 2,000자), supersedes? }` |
+
+### 정정 공고 (Q2=B)
+
+```ts
+interface RawNotice { /* … */ supersedes?: string }  // 정정 공고가 대신하는 원래 글번호
+interface NormalizedNotice { /* … */ supersedes?: string }
+```
+
+- 정정 공고의 묶음 키 = 원래 공고의 묶음 키(`{source}:{원래 글번호}`) → 같은 공고(`notices` 한 줄)로 묶이고 정정 공고가 대표
+
+### Gemini 추출 항목 추가 (U2 변경 5 형식으로 변환)
+
+| 추출 칸 (주택형마다) | 타입 | 변환 → 요건 |
+|---|---|---|
+| `residenceSigungu` | string[] \| null — 공고문 표기("안양시", "경기도 안양시") | `residence.sigunguIn` (시도는 표기 또는 `residenceSido`·공고 시도, 시·군은 공용 목록 이름) |
+| `residenceWorkOrSchool` | boolean \| null — 직장(소득 근거지)·재학 대학 소재지도 인정 | `residence.workOrSchoolAllowed` (null → "unknown") |
+| `incomeDualPercentFor1`·`incomeDualPercentFor2` | number \| null | `income.dualIncomePercentBySize` {1, 2} |
+| `incomeChildBonusOne`·`incomeChildBonusTwoPlus` | number \| null (%p) | `income.childBonus` (둘 다 있을 때) |
+| `assetChildBonusOne`·`assetChildBonusTwoPlus` | number \| null (%) | `asset.childBonus` (둘 다 있을 때) |

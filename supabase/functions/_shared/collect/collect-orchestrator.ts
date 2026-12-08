@@ -11,7 +11,7 @@ import { inScope } from "./scope.ts";
 import type { CollectSource, NoticeGroup, NormalizedNotice } from "./types.ts";
 
 /** NFR-U3-01 소스별 시간 상한 */
-export const SOURCE_BUDGET_MS: Record<CollectSource, number> = { applyhome: 20_000, lh_rental: 55_000, gh: 10_000, sh: 35_000 } // 변경 2 NFR-U3-C2;
+export const SOURCE_BUDGET_MS: Record<CollectSource, number> = { applyhome: 20_000, lh_rental: 55_000, gh: 10_000, sh: 35_000, anyang_uc: 15_000, gwangmyeong_uc: 15_000 }; // 변경 2 NFR-U3-C2, 변경 5 BR-U3-F50
 
 export interface CollectDeps {
   collectors: readonly Collector[];
@@ -24,8 +24,10 @@ export interface CollectDeps {
 export type CollectGroup = "api" | "crawl";
 export const COLLECT_GROUPS: Readonly<Record<CollectGroup, readonly CollectSource[]>> = {
   api: ["applyhome", "lh_rental"],
-  crawl: ["gh", "sh"],
+  crawl: ["gh", "sh", "anyang_uc", "gwangmyeong_uc"],
 };
+const KNOWN_TITLE_SOURCES: ReadonlySet<CollectSource> = new Set(["sh", "anyang_uc", "gwangmyeong_uc"]);
+
 export function parseCollectGroup(value: unknown): CollectGroup | null {
   return value === "api" || value === "crawl" ? value : null;
 }
@@ -90,7 +92,8 @@ export async function runCollect(deps: CollectDeps, opts: CollectOptions): Promi
     const outcome: SourceOutcome = { source: collector.source, ok: true, fetched: 0, kept: 0, warnings: [], error: null };
     try {
       // SH는 저장된 글 제목을 넘겨 상세를 줄인다 (P-U3-C5)
-      const knownTitles = collector.source === "sh" && repo.sourceTitles ? await repo.sourceTitles("sh") : undefined;
+      // 저장 제목으로 상세 줄이기: SH(변경 2)·시 도시공사(변경 5 BR-U3-F20·F30)
+      const knownTitles = KNOWN_TITLE_SOURCES.has(collector.source) && repo.sourceTitles ? await repo.sourceTitles(collector.source) : undefined;
       const result = await withTimeout(
         collector.collect({ today: opts.today, deadline: clock.nowMs() + budget, ...(knownTitles ? { knownTitles } : {}) }),
         budget + 5_000,

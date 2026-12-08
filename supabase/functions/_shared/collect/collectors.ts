@@ -18,6 +18,23 @@ import {
   type ShCard,
 } from "./parsers/sh.ts";
 import {
+  CITY_CORP_DETAIL_MAX,
+  CITY_CORP_LIST_PAGES,
+  CITY_CORP_STALE_DAYS,
+  type CityCorpCard,
+  type CityCorpSite,
+  cityCorpListUrl,
+  cityCorpToRaw,
+  cityCorpViewUrl,
+  correctionBase,
+  findOriginal,
+  isCityCorpListPage,
+  isRecruitmentTitle,
+  isStaleCityCorp,
+  parseCityCorpDetail,
+  parseCityCorpList,
+} from "./parsers/city-corp.ts";
+import {
   isLhErrorBody,
   LH_DETAIL_ENDPOINT,
   LH_LIST_ENDPOINT,
@@ -28,7 +45,7 @@ import {
   parseLhListPage,
 } from "./parsers/lh.ts";
 import { type Collector, type CollectorContext, errorMessage, type Extractor, type PdfFetcher, StepError } from "./ports.ts";
-import type { RawNotice } from "./types.ts";
+import { COLLECT_SOURCES, type RawNotice } from "./types.ts";
 
 export interface HttpGet {
   /** 2xx 본문. 실패하면 예외 (재시도·시간 제한은 구현이 처리) */
@@ -316,9 +333,116 @@ export function shCollector(deps: CollectorDeps): Collector {
   };
 }
 
+// ---------- 시 도시공사 (변경 5 BR-U3-F1~F51) ----------
+export function cityCorpCollector(site: CityCorpSite, deps: CollectorDeps): Collector {
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  return {
+    source: site.source,
+    async collect(ctx) {
+      const warnings: string[] = [];
+      const notices: RawNotice[] = [];
+      const known = ctx.knownTitles ?? new Map<string, string>();
+      const budget = ctx.deadline - deps.nowMs();
+      let requests = 0;
+      const wait = async () => {
+        if (requests++ > 0) await sleep(SH_GAP_MS); // 요청 사이 1초 (F50)
+      };
+      const lowOnTime = () => ctx.deadline - deps.nowMs() < budget * 0.1 || requestTimeout(ctx, deps) === null;
+
+      // 1) 목록 1~2쪽 (F1~F4). 1쪽 실패 = 소스 실패
+      const cards: CityCorpCard[] = [];
+      let listOk = false;
+      for (let page = 1; page <= CITY_CORP_LIST_PAGES; page++) {
+        if (lowOnTime()) {
+          warnings.push(`시간 상한으로 목록 ${page}쪽부터 생략`);
+          break;
+        }
+        await wait();
+        let html: string;
+        try {
+          html = await deps.http.getText(cityCorpListUrl(site, page), requestTimeout(ctx, deps)!);
+        } catch (e) {
+          if (page === 1) throw e;
+          warnings.push(`목록 ${page}쪽 실패: ${errorMessage(e)}`);
+          break;
+        }
+        if (!isCityCorpListPage(html)) {
+          if (page === 1) throw new Error(`${site.provider} 목록이 정상 화면이 아님(대기열·차단 의심)`);
+          warnings.push(`목록 ${page}쪽이 정상 화면이 아님 — 건너뜀`);
+          break;
+        }
+        listOk = true;
+        const pageCards = parseCityCorpList(html);
+        cards.push(...pageCards.filter((c) => !cards.some((x) => x.no === c.no)));
+        if (page === 1 && pageCards.length === 0) break;
+        // 1쪽에 모집 공고가 있으면 2쪽까지, 없어도 2쪽까지 (최대 2쪽, F4)
+      }
+      if (listOk && cards.length === 0) warnings.push(`${site.provider} 0건 — 화면 구조 변경 의심 (BR-U3-F3)`);
+
+      // 2) 모집·정정 고르기 (F10·F11), 정정의 원래 글 찾기 (F30) — 읽은 목록 + 저장된 제목
+      const pool: CityCorpCard[] = [...cards, ...[...known.entries()].map(([no, title]) => ({ no, title }))];
+      const picked: { card: CityCorpCard; supersedes?: string }[] = [];
+      for (const card of cards) {
+        if (isRecruitmentTitle(card.title)) {
+          picked.push({ card });
+          continue;
+        }
+        if (correctionBase(card.title) === null) continue;
+        const original = findOriginal(card, pool);
+        if (original === null) warnings.push(`정정 공고의 원래 공고를 못 찾음: ${card.title.slice(0, 40)}`); // F33
+        picked.push(original === null ? { card } : { card, supersedes: original });
+      }
+      // 같은 원래 글을 여러 정정이 대신하면 가장 큰 글번호만 (F34), 정정된 원래 글은 내보내지 않는다 (F32)
+      const latestBy = new Map<string, number>();
+      for (const p of picked) if (p.supersedes) latestBy.set(p.supersedes, Math.max(latestBy.get(p.supersedes) ?? 0, Number(p.card.no)));
+      const chosen = picked.filter(
+        (p) => !latestBy.has(p.card.no) && (!p.supersedes || latestBy.get(p.supersedes) === Number(p.card.no)),
+      );
+
+      // 3) 저장된 글(번호·제목 같음)은 건너뜀 (F20), 새 글만 상세 — 큰 글번호(최근)부터, 최대 5건
+      let unchanged = 0;
+      const todo = chosen
+        .filter((p) => {
+          if (known.get(p.card.no) === p.card.title) {
+            unchanged += 1;
+            return false;
+          }
+          return true;
+        })
+        .sort((a, b) => Number(b.card.no) - Number(a.card.no));
+      let details = 0;
+      let deferred = 0;
+      let stale = 0;
+      for (const { card, supersedes } of todo) {
+        if (details >= CITY_CORP_DETAIL_MAX || lowOnTime()) {
+          deferred += 1;
+          continue;
+        }
+        details += 1;
+        await wait();
+        try {
+          const detail = parseCityCorpDetail(site, await deps.http.getText(cityCorpViewUrl(site, card.no), requestTimeout(ctx, deps)!));
+          if (isStaleCityCorp(detail.writtenAt, ctx.today)) {
+            stale += 1; // F21
+            continue;
+          }
+          notices.push(cityCorpToRaw(site, card, detail, supersedes));
+        } catch {
+          warnings.push(`상세 실패: ${card.title.slice(0, 40)}`); // F26
+        }
+      }
+      if (deferred > 0) warnings.push(`상세 ${deferred}건은 다음 실행에`);
+      warnings.push(
+        `${site.provider} 요청 ${requests}회, 모집공고 ${chosen.length}건(저장된 글 ${unchanged}건 건너뜀, ${CITY_CORP_STALE_DAYS}일 지난 글 ${stale}건 버림)`,
+      );
+      return { notices, warnings };
+    },
+  };
+}
+
 // ---------- 목업 (로컬 COLLECT_MOCK=1, BR-U3-07) ----------
 export function mockCollectorSet(): Collector[] {
-  return (["applyhome", "lh_rental", "gh", "sh"] as const).map((source) => ({
+  return COLLECT_SOURCES.map((source) => ({
     source,
     collect: async (ctx: CollectorContext) => ({ notices: mockRawNotices(ctx.today)[source], warnings: [] }),
   }));

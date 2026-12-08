@@ -1,5 +1,8 @@
 // Gemini 응답 검증 (BR-U3-63·64): 어떤 JSON이 와도 예외 없이 검증 결과 또는 null
 import { type Requirements, validateRequirements } from "../domain/requirements.ts";
+import { findSido, normalizeSido } from "../domain/profile.ts";
+import { type CapitalSido, CAPITAL_SIDO, isCapitalSido } from "../domain/regions.ts";
+import { matchCapitalSigungu } from "./regions.ts";
 import { parseSourceDate } from "./dates.ts";
 import { type NoticeAudience, parseAudiences } from "../domain/audiences.ts";
 import { SCHEDULE_KEYS, type ExtractedUnit, type NoticeExtraction, type Schedule } from "./types.ts";
@@ -15,6 +18,40 @@ const int = (v: unknown, min: number, max: number): number | null => {
   return n !== null && Number.isInteger(n) ? n : null;
 };
 const str = (v: unknown, max = 200): string | null => (typeof v === "string" && v.trim() !== "" ? v.trim().slice(0, max) : null);
+
+/** 자녀 가산: 두 값이 모두 0~100일 때만 (변경 5 BR-U3-F62) */
+function childBonusOf(one: unknown, twoPlus: unknown): { one: number; twoPlus: number } | null {
+  const a = num(one, 0, 100);
+  const b = num(twoPlus, 0, 100);
+  return a !== null && b !== null ? { one: a, twoPlus: b } : null;
+}
+
+/** 수도권 시·군 이름이 한 시도에만 있으면 그 시도 ("안양시" → 경기). 여럿·없음이면 null */
+function uniqueCapitalSido(text: string): CapitalSido | null {
+  const hits = CAPITAL_SIDO.filter((sido) => matchCapitalSigungu(sido, text) !== null);
+  return hits.length === 1 ? hits[0]! : null;
+}
+
+/**
+ * 거주 시·군 표기 → (시도, 시·군) (변경 5 BR-U3-F61). 시도 = 표기 안의 시도 → 거주 시도가 하나면 그것 → 이름이 한 시도에만 있으면 그것.
+ * 공용 목록에 못 맞춘 값은 버린다
+ */
+function residenceSigunguOf(value: unknown, sidoIn: readonly string[]): { sido: string; sigungu: string }[] {
+  if (!Array.isArray(value)) return [];
+  const capitalSidoIn = [...new Set(sidoIn.map(normalizeSido))].filter(isCapitalSido);
+  const out: { sido: string; sigungu: string }[] = [];
+  for (const v of value) {
+    if (typeof v !== "string" || v.trim() === "" || v.length > 40) continue;
+    // "광주시"(경기)는 시도 찾기에서 광주광역시로 읽히므로 수도권 밖으로 읽히면 아래 방법으로 다시 (시·군은 이름이 정확히 같아야 맞음)
+    const named = findSido(v);
+    const namedSido = named ? normalizeSido(named) : null;
+    const sido = isCapitalSido(namedSido) ? namedSido : capitalSidoIn.length === 1 ? capitalSidoIn[0]! : uniqueCapitalSido(v);
+    if (!isCapitalSido(sido)) continue;
+    const sigungu = matchCapitalSigungu(sido, v, v);
+    if (sigungu && !out.some((p) => p.sido === sido && p.sigungu === sigungu)) out.push({ sido, sigungu });
+  }
+  return out;
+}
 
 /** Gemini의 납작한 요건 필드 → U2 Requirements (형식 검증 실패 시 null) */
 export function flatToRequirements(flat: unknown): Requirements | null {
@@ -57,11 +94,23 @@ export function flatToRequirements(flat: unknown): Requirements | null {
     if (priorityDual !== null) income.priorityDualIncomePercent = priorityDual;
     const lottery = int(flat.lotteryRealEstateMaxManwon, 0, 10_000_000);
     if (lottery !== null) income.overLottery = { realEstateMaxManwon: lottery };
+    // 변경 5 BR-U3-F60·F62: 맞벌이 크기별, 자녀 가산
+    const dualBySize: Record<string, number> = {};
+    const d1 = num(flat.incomeDualPercentFor1, 1, 500);
+    const d2 = num(flat.incomeDualPercentFor2, 1, 500);
+    if (d1 !== null) dualBySize["1"] = d1;
+    if (d2 !== null) dualBySize["2"] = d2;
+    if (Object.keys(dualBySize).length > 0) income.dualIncomePercentBySize = dualBySize;
+    const incomeBonus = childBonusOf(flat.incomeChildBonusOne, flat.incomeChildBonusTwoPlus);
+    if (incomeBonus) income.childBonus = incomeBonus;
     out.income = income;
   }
 
   const asset = int(flat.assetMaxManwon, 0, 10_000_000);
-  if (asset !== null) out.asset = { maxManwon: asset };
+  if (asset !== null) {
+    const assetBonus = childBonusOf(flat.assetChildBonusOne, flat.assetChildBonusTwoPlus);
+    out.asset = assetBonus ? { maxManwon: asset, childBonus: assetBonus } : { maxManwon: asset };
+  }
   const car = int(flat.carMaxManwon, 0, 10_000_000);
   if (car !== null) out.car = { maxManwon: car };
 
@@ -75,10 +124,20 @@ export function flatToRequirements(flat: unknown): Requirements | null {
     out.savings = savings;
   }
 
-  if (Array.isArray(flat.residenceSido)) {
-    const sidoIn = flat.residenceSido.filter((s): s is string => typeof s === "string" && s.trim() !== "");
-    if (sidoIn.length > 0) out.residence = { sidoIn };
-  }
+  const sidoIn = Array.isArray(flat.residenceSido)
+    ? flat.residenceSido.filter((s): s is string => typeof s === "string" && s.trim() !== "")
+    : [];
+  // 변경 5 BR-U3-F61: 시·군 단위 거주 조건
+  const sigunguIn = residenceSigunguOf(flat.residenceSigungu, sidoIn);
+  if (sigunguIn.length > 0) {
+    const sidos = new Set(sidoIn.map(normalizeSido));
+    const residence: Record<string, unknown> = {
+      sidoIn: [...sidoIn, ...[...new Set(sigunguIn.map((p) => p.sido))].filter((s) => !sidos.has(s))],
+      sigunguIn,
+    };
+    if (typeof flat.residenceWorkOrSchool === "boolean") residence.workOrSchoolAllowed = flat.residenceWorkOrSchool;
+    out.residence = residence;
+  } else if (sidoIn.length > 0) out.residence = { sidoIn };
   if (flat.headRequired === true) out.household = { headRequired: true };
   // 변경 3 BR-U3-D12: 혼인·예비신혼, 생애최초
   const marriageYears = int(flat.marriageMaxYears, 1, 30);

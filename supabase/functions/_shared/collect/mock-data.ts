@@ -134,6 +134,36 @@ export function mockRawNotices(today: IsoDate): Record<CollectSource, RawNotice[
         attachments: [{ name: "입주자모집공고문.pdf", url: `${MOCK_PDF_PREFIX}sh-gangseo.pdf` }],
       }),
     ],
+    // 변경 5: 시 도시공사 — 사이트의 시·군이 지역, 안양 청년임대주택은 청년·신혼 대상
+    anyang_uc: [
+      base({
+        source: "anyang_uc",
+        sourceNoticeNo: "MOCK-AUC-1",
+        title: "청년임대주택(행복주택) 예비입주자(우선공급) 모집 공고(목업지구)",
+        sigungu: "안양시",
+        provider: "안양도시공사",
+        tenureHint: "rent",
+        dates: dates(today, { announced: -3, start: 6, end: 10 }),
+        originalUrl: `${MOCK_PDF_PREFIX}anyang-youth.pdf`,
+        attachments: [{ name: "예비입주자 모집공고문(목업지구).pdf", url: `${MOCK_PDF_PREFIX}anyang-youth.pdf` }],
+      }),
+    ],
+    gwangmyeong_uc: [
+      base({
+        source: "gwangmyeong_uc",
+        sourceNoticeNo: "MOCK-GMUC-1",
+        title: "광명목업구역 재개발 임대주택(행복주택) 일반공급 입주자 모집",
+        location: "경기도 광명시 목업동 1번지 일원",
+        sigungu: "광명시",
+        provider: "광명도시공사",
+        tenureHint: "rent",
+        dates: dates(today, { announced: -1, start: 8, end: 10 }),
+        originalUrl: `${MOCK_PDF_PREFIX}gwangmyeong-happy.pdf`,
+        attachments: [{ name: "입주자 모집공고.pdf", url: `${MOCK_PDF_PREFIX}gwangmyeong-happy.pdf` }],
+        locationTexts: ["경기도 광명시 목업동 1번지 일원"],
+        hintTexts: ["(신청대상) 대학생, 청년, 고령자, 주거급여수급자 계층"],
+      }),
+    ],
   };
 }
 

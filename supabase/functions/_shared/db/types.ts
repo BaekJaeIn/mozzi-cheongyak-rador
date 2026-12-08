@@ -6,7 +6,7 @@ import type { IsoDate } from "../domain/dates.ts";
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 export type JsonObject = { [key: string]: JsonValue };
 
-export type SourceCode = "applyhome" | "lh_rental" | "myhome_complex" | "sh" | "gh";
+export type SourceCode = "applyhome" | "lh_rental" | "myhome_complex" | "sh" | "gh" | "anyang_uc" | "gwangmyeong_uc";
 export type Tenure = "sale" | "rent";
 export type SummaryStatus = "pending" | "done" | "failed" | "skipped"; // skipped: 공고문 PDF 없음 (변경 4 BR-U3-E31)
 export type Verdict = "eligible" | "ineligible" | "unknown";

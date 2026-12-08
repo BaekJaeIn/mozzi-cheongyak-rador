@@ -8,8 +8,8 @@ import type { NoticeRegion } from "../eligibility/types.ts";
 import type { NoticeAudience } from "../domain/audiences.ts";
 
 /** 1차 수집 소스 (U3 Q1=A). U1 enum 값을 그대로 쓴다. */
-export type CollectSource = "applyhome" | "lh_rental" | "gh" | "sh";
-export const COLLECT_SOURCES: readonly CollectSource[] = ["applyhome", "lh_rental", "gh", "sh"];
+export type CollectSource = "applyhome" | "lh_rental" | "gh" | "sh" | "anyang_uc" | "gwangmyeong_uc";
+export const COLLECT_SOURCES: readonly CollectSource[] = ["applyhome", "lh_rental", "gh", "sh", "anyang_uc", "gwangmyeong_uc"];
 
 export interface Attachment {
   name: string;
@@ -62,6 +62,10 @@ export interface RawNotice {
   locationTexts?: string[];
   /** 지구 이름·대상 낱말 단서 (변경 4 BR-U3-E4·E20) — GH 주택형 칸 등. 제목·공고문 첨부 이름은 정규화가 더한다 */
   hintTexts?: string[];
+  /** 정정 공고가 대신하는 원래 글번호 (변경 5 BR-U3-F31) */
+  supersedes?: string;
+  /** 원천이 정한 신청 대상 (변경 5 BR-U3-F41 — 안양 청년임대주택 = 청년·신혼) */
+  audiences?: NoticeAudience[];
 }
 
 export interface NormalizedNotice {
@@ -85,6 +89,8 @@ export interface NormalizedNotice {
   /** 원천 공급 위치 칸·단서 글 (변경 4) — 해시·지역 계산에 쓴다 */
   locationTexts: string[];
   hintTexts: string[];
+  /** 정정 공고가 대신하는 원래 글번호 (변경 5 BR-U3-F31) */
+  supersedes?: string;
   blockKey: string | null;
   originalUrl: string;
   attachments: Attachment[];

@@ -3,18 +3,28 @@ import type { CollectSource, NoticeGroup, NormalizedNotice, Schedule } from "./t
 import { SCHEDULE_KEYS } from "./types.ts";
 
 /** 공급 기관 원문 > 청약홈 (BR-U3-33) */
-const SOURCE_PRIORITY: Record<CollectSource, number> = { lh_rental: 0, gh: 0, sh: 0, applyhome: 1 };
+const SOURCE_PRIORITY: Record<CollectSource, number> = { lh_rental: 0, gh: 0, sh: 0, anyang_uc: 0, gwangmyeong_uc: 0, applyhome: 1 };
 
-export function dedupKeyOf(n: Pick<NormalizedNotice, "source" | "sourceNoticeNo" | "districtIds" | "blockKey" | "schedule">): string {
+export function dedupKeyOf(n: Pick<NormalizedNotice, "source" | "sourceNoticeNo" | "districtIds" | "blockKey" | "schedule" | "supersedes">): string {
+  // 변경 5 BR-U3-F31: 정정 공고는 원래 공고의 키로 묶인다 (시 도시공사 공고는 지구·블록이 없어 원래 키 = 소스:번호)
+  if (n.supersedes) return `${n.source}:${n.supersedes}`;
   if (n.blockKey && n.districtIds.length > 0 && n.schedule.announcedAt) {
     return `${[...n.districtIds].sort().join("+")}|${n.blockKey}|${n.schedule.announcedAt}`;
   }
   return `${n.source}:${n.sourceNoticeNo}`;
 }
 
+/** 같은 소스의 정정 공고·원래 공고면 큰 글번호(가장 나중 정정)가 대표 (변경 5 BR-U3-F31·F34) */
+function correctionOrder(a: NormalizedNotice, b: NormalizedNotice): number {
+  if (a.source !== b.source || (!a.supersedes && !b.supersedes)) return 0;
+  if ((a.supersedes ?? a.sourceNoticeNo) !== (b.supersedes ?? b.sourceNoticeNo)) return 0;
+  return Number(b.sourceNoticeNo) - Number(a.sourceNoticeNo) || 0;
+}
+
 function compareMembers(a: NormalizedNotice, b: NormalizedNotice): number {
   return (
     SOURCE_PRIORITY[a.source] - SOURCE_PRIORITY[b.source] ||
+    correctionOrder(a, b) ||
     (a.sourceNoticeNo < b.sourceNoticeNo ? -1 : a.sourceNoticeNo > b.sourceNoticeNo ? 1 : 0) ||
     (a.source < b.source ? -1 : a.source > b.source ? 1 : 0)
   );

@@ -44,8 +44,14 @@ function locationRegions(texts: readonly string[], noticeSido: string | null): N
 }
 
 /** 공고 대상 = 제목·공급유형 글의 낱말 ∪ 주택형 칸 목록 ∪ 공고문 첨부 목록 (목록은 모든 항목이 대상일 때만, BR-U3-E20) */
-function noticeAudiences(title: string, supplyTypeText: string | null, houseTypes: readonly string[], attachmentNames: readonly string[]): NoticeAudience[] {
-  const found = [...findAudiences([title, supplyTypeText ?? ""]), ...allTargetedAudiences(houseTypes), ...allTargetedAudiences(attachmentNames)];
+function noticeAudiences(
+  title: string,
+  supplyTypeText: string | null,
+  houseTypes: readonly string[],
+  attachmentNames: readonly string[],
+  fromSource: readonly NoticeAudience[] = [],
+): NoticeAudience[] {
+  const found = [...findAudiences([title, supplyTypeText ?? ""]), ...allTargetedAudiences(houseTypes), ...allTargetedAudiences(attachmentNames), ...fromSource];
   return NOTICE_AUDIENCES.filter((a) => found.includes(a));
 }
 
@@ -90,9 +96,10 @@ export function normalizeWithoutHash(
     schedule: parseSchedule(raw.dates), // BR-U3-10·11
     districtIds,
     regions,
-    audiences: noticeAudiences(title, supplyTypeText, raw.hintTexts ?? [], noticeAttachmentNames(attachments)), // 변경 4 BR-U3-E20
+    audiences: noticeAudiences(title, supplyTypeText, raw.hintTexts ?? [], noticeAttachmentNames(attachments), raw.audiences), // 변경 4 BR-U3-E20, 변경 5 F41
     locationTexts,
     hintTexts,
+    ...(raw.supersedes ? { supersedes: raw.supersedes } : {}), // 변경 5 BR-U3-F31
     blockKey: extractBlockKey(`${title} ${complexName ?? ""}`),
     originalUrl: raw.originalUrl,
     attachments,

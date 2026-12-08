@@ -35,9 +35,11 @@ export const SOURCE_LABELS: Readonly<Record<SourceCode, string>> = {
   myhome_complex: "마이홈",
   sh: "SH 서울주택도시공사",
   gh: "GH 경기주택도시공사",
+  anyang_uc: "안양도시공사", // 변경 5 BR-U3-F70
+  gwangmyeong_uc: "광명도시공사",
 };
 
-const SOURCE_ORDER: readonly SourceCode[] = ["applyhome", "lh_rental", "sh", "gh", "myhome_complex"];
+const SOURCE_ORDER: readonly SourceCode[] = ["applyhome", "lh_rental", "sh", "gh", "anyang_uc", "gwangmyeong_uc", "myhome_complex"];
 
 export function isHttpUrl(url: string): boolean {
   try {

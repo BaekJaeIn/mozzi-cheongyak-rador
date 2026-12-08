@@ -1,6 +1,7 @@
 // collect·analyze·dispatch 공통 조립 (CG-1): 환경 변수 → DB·저장소·재계산·Collector·PDF·Gemini
 import {
   applyhomeCollector,
+  cityCorpCollector,
   ghCollector,
   shCollector,
   lhCollector,
@@ -8,6 +9,7 @@ import {
   mockExtractor,
   mockPdfFetcher,
 } from "../_shared/collect/collectors.ts";
+import { CITY_CORP_SITES } from "../_shared/collect/parsers/city-corp.ts";
 import type { Clock, Collector, Extractor, PdfFetcher, Recomputer } from "../_shared/collect/ports.ts";
 import type { Logger } from "../_shared/log/logger.ts";
 import { createKeyring, type Keyring } from "../_shared/security/amount-cipher.ts";
@@ -46,6 +48,7 @@ export function createPipeline(env: FunctionEnv, log: Logger) {
     if (env.dataGoKrKey) list.push(applyhomeCollector(env.dataGoKrKey, deps), lhCollector(env.dataGoKrKey, deps));
     else log.warn("DATA_GO_KR_API_KEY 없음 — 청약홈·LH 건너뜀");
     list.push(ghCollector(deps), shCollector(deps));
+    for (const site of Object.values(CITY_CORP_SITES)) list.push(cityCorpCollector(site, deps)); // 변경 5
     return list;
   }
 

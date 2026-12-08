@@ -2210,3 +2210,59 @@
 **Context**: 변경 요청 5, U2 Code Generation
 
 ---
+
+## 변경 요청 5 — U2 Code Generation 완료, 승인 요청
+**Timestamp**: 2026-12-08T02:21:11Z
+**User Input**: (없음)
+**AI Response**: "Step 1~9 완료, 커밋 3fd5bea. 단위 959(seed 3회), typecheck·lint·deno check 통과, pgTAP은 Docker 꺼짐(DB 변경 없음, Build and Test에서). 설계 대비: F3 코드 residence_sigungu_unknown, F9는 residenceNoteOf로 저장된 사유에서 읽음. 승인 요청: Request Changes / Continue → U3 Functional Design"
+**Context**: 변경 요청 5, U2 Code Generation 승인 요청
+
+---
+
+## 변경 요청 5 — U2 Code Generation 승인
+**Timestamp**: 2026-12-08T02:21:40Z
+**User Input**: "진행"
+**AI Response**: "U2 Code Generation 완료 기록. U3 Functional Design 시작"
+**Context**: 변경 요청 5, U2 Code Generation → U3 Functional Design
+
+---
+
+## 변경 요청 5 — U3 Functional Design 질문
+**Timestamp**: 2026-12-08T02:24:14Z
+**User Input**: (없음)
+**AI Response**: "두 사이트 확인: 목록·상세 GET 가능, 첨부 GET 주소, 접수 기간 두 형식, 광명 본문 신청대상·대상주택 줄. 제목 168개(모집 44)로 고르기 규칙 맞춤(고름 17). 앱 상세에 첨부 링크 없음. 질문 2개(원문 보기 링크, 정정 공고) — U3-collection-pipeline-change-5-functional-design-plan.md"
+**Context**: 변경 요청 5, U3 Functional Design 질문
+
+---
+
+## 변경 요청 5 — U3 Functional Design 답·완료, 승인 요청
+**Timestamp**: 2026-12-08T02:27:04Z
+**User Input**: "진행" (U3 계획 답: Q1=A, Q2=B)
+**AI Response**: "U3 FD 작성: domain-entities(소스 anyang_uc·gwangmyeong_uc, 원재료 칸, supersedes, AI 추출 새 칸), business-rules §13(BR-U3-F1~F70: 목록·모집 고르기·상세·정정이 원래 공고 대신(같은 묶음 키, 대표)·지역·대상·요청 수·AI 추출), business-logic-model(흐름, 281·154·121 예시, P-C5-U3-1~5). 승인 요청: Request Changes / Continue → U3 Code Generation"
+**Context**: 변경 요청 5, U3 Functional Design 승인 요청
+
+---
+
+## 변경 요청 5 — U3 Functional Design 승인
+**Timestamp**: 2026-12-08T02:27:56Z
+**User Input**: "진행"
+**AI Response**: "U3 FD 완료 기록. U3 Code Generation Part 1 계획 작성"
+**Context**: 변경 요청 5, U3 Functional Design → U3 Code Generation 계획
+
+---
+
+## 변경 요청 5 — U3 Code Generation 계획 승인
+**Timestamp**: 2026-12-08T02:28:58Z
+**User Input**: "진행"
+**AI Response**: "U3 Code Generation Part 2 시작 (Step 1~9)"
+**Context**: 변경 요청 5, U3 Code Generation
+
+---
+
+## 변경 요청 5 — U3 Code Generation 완료, 승인 요청
+**Timestamp**: 2026-12-08T02:43:53Z
+**User Input**: (없음)
+**AI Response**: "U3 Code Generation Step 1~9 완료: city-corp 파서·수집기(안양·광명), 소스 값·이름, 정정 묶기(supersedes), 대상(청년임대주택 → 청년·신혼, 주거급여), AI 추출 새 칸(거주 시·군·근무재학·맞벌이 크기별·자녀 가산), ANALYSIS_VERSION 4, 0017 마이그레이션·pgTAP 9개. 코드 중 고침: 경기 '광주시'가 광주광역시로 읽혀 빠지던 문제, 상세 본문 앞 태그 조각. 테스트: 예시 28·PBT 7 추가, 전체 85파일·994개 seed 3회 통과, typecheck·deno check 통과, lint 오류 0. pgTAP은 Docker 꺼짐 → Build and Test. 실제 사이트 시험 수집(저장 없음): 안양 281 1건(접수 12-14~12-18, 경기 안양시, 청년·신혼, 원문 PDF), 광명 0건(모집 3건 모두 120일 지남). 제목 수 168 → 166으로 문서 고침. 승인 요청: Request Changes / Continue → U5 Functional Design"
+**Context**: 변경 요청 5, U3 Code Generation 승인 요청
+
+---

@@ -11,7 +11,7 @@ const WORDS: Readonly<Record<NoticeAudience, readonly string[]>> = {
   student: ["대학생", "공공기숙사", "희망하우징"],
   youth: ["청년"],
   disabled: ["장애인"],
-  low_income: ["일반매입임대", "수급자", "차상위", "한부모"],
+  low_income: ["일반매입임대", "수급자", "차상위", "한부모", "주거급여"], // 변경 5: 광명 "주거급여수급자"
   senior: ["고령자", "어르신", "은빛"],
   newlywed: ["신혼", "신생아"],
 };
