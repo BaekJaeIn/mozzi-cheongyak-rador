@@ -31,3 +31,21 @@ export function residenceNotesOf(units: readonly UnitLike[]): string[] {
 export function residenceNoteOf(units: readonly UnitLike[]): string | null {
   return residenceNotesOf(units)[0] ?? null;
 }
+
+// ---------- 카드용 짧은 말 (변경 5 U5 BR-U5-F3) ----------
+// U2 MSG_C5.residenceSigungu 두 틀의 역. 문구를 바꾸면 여기도 함께 (P-C5-U5-1이 잡는다)
+const WORK_OR_SCHOOL_TAIL = "에 살거나 일하거나 학교에 다니는 분만 신청할 수 있어요";
+const RESIDENT_TAIL = "에 사는 분만 신청할 수 있어요";
+
+/** "안양시에 살거나 일하거나 학교에 다니는 분만…" → "안양시 거주·직장·재학자만", "안양시에 사는 분만…" → "안양시 거주자만". 틀이 아니면 null */
+export function residenceShortNote(note: string): string | null {
+  for (const [tail, short] of [
+    [WORK_OR_SCHOOL_TAIL, "거주·직장·재학자만"],
+    [RESIDENT_TAIL, "거주자만"],
+  ] as const) {
+    if (!note.endsWith(tail)) continue;
+    const names = note.slice(0, -tail.length).trim();
+    return names === "" ? null : `${names} ${short}`;
+  }
+  return null;
+}

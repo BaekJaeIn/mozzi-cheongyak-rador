@@ -39,6 +39,10 @@ export interface SourceLink {
   label: string;
   url: string;
   primary: boolean;
+  /** url이 도시공사 공고문 PDF 내려받기 주소 (변경 5 BR-U5-F20) */
+  pdf?: true;
+  /** 공고 글 주소 — pdf일 때만 (BR-U5-F21) */
+  pageUrl?: string;
 }
 
 export interface NoticeDetail {
@@ -68,6 +72,8 @@ export interface JudgementView {
   outdated: boolean;
   baseDate: IsoDate;
   units: UnitJudgement[];
+  /** 시·군 거주 조건 문장 (변경 5 BR-U5-F1·F5). 없으면 null */
+  residenceNote: string | null;
 }
 
 export interface NoticeDetailResponse {

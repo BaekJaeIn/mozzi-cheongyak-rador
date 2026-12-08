@@ -75,8 +75,8 @@
 
 ## Current Status
 - **Lifecycle Phase**: CONSTRUCTION (변경 요청 5)
-- **Current Stage**: U3 Code Generation (변경 요청 5)
-- **Next Stage**: U5 Functional Design (변경 요청 5)
+- **Current Stage**: U5 Code Generation (변경 요청 5)
+- **Next Stage**: Build and Test (변경 요청 5)
 
 ## Unit Progress (CONSTRUCTION, 순서대로)
 | Unit | FD | NFR-R | NFR-D | Infra | Code | 상태 |
@@ -130,5 +130,7 @@
 - [x] U2 Functional Design (2026-12-08 승인)
 - [x] U2 Code Generation (2026-12-08 승인, 커밋 3fd5bea)
 - [x] U3 Functional Design (2026-12-08 승인)
-- [ ] U3 Code Generation — Step 1~9 완료, 승인 대기 (code-summary-change-5.md; pgTAP은 Build and Test에서)
+- [x] U3 Code Generation (2026-12-08 승인, 커밋 a85f89f; pgTAP은 Build and Test에서)
+- [x] U5 Functional Design (2026-12-08 승인, Q1~Q3 = A)
+- [ ] U5 Code Generation — Step 1~6 완료, 승인 대기 (code-summary-change-5.md; E2E는 Build and Test에서)
 - 계획: U2(FD·Code) → U3(FD·Code) → U5(FD 작게·Code) → Build and Test

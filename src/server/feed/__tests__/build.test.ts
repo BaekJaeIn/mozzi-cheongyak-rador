@@ -110,7 +110,7 @@ describe("parseJudgementDetail", () => {
 });
 
 describe("pickSources (BR-U5-100~102)", () => {
-  const s = (source: "applyhome" | "lh_rental" | "gh", url: string, at = "2026-10-18T00:00:00Z") => ({ source, originalUrl: url, lastSeenAt: at });
+  const s = (source: "applyhome" | "lh_rental" | "gh", url: string, at = "2026-10-18T00:00:00Z") => ({ source, sourceNoticeNo: "1", originalUrl: url, lastSeenAt: at });
 
   it("대표 출처 먼저, 같은 출처는 마지막으로 확인된 주소", () => {
     const links = pickSources(
@@ -157,7 +157,7 @@ describe("상세·요약 응답 (BR-U5-95·131·134)", () => {
       { id: "u3", label: "59B", supplyType: "senior", exclusiveAreaM2: 59, supplyCount: 20 },
     ],
     districts: [GYOSAN],
-    sources: [{ source: "lh_rental", originalUrl: "https://apply.lh.or.kr/x", lastSeenAt: "2026-10-18T00:00:00Z" }],
+    sources: [{ source: "lh_rental", sourceNoticeNo: "1", originalUrl: "https://apply.lh.or.kr/x", lastSeenAt: "2026-10-18T00:00:00Z" }],
   };
 
   it("상세: 상태·쉬운 말·요약·원문", () => {

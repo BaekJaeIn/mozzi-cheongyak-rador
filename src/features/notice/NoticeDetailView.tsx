@@ -18,7 +18,7 @@ import { useProfile } from "@/features/profile/ProfileProvider";
 import { card, linkButton, primaryButton, secondaryButton } from "@/features/profile/ui/controls";
 import type { JudgementView, NoticeDetail, NoticeDetailResponse } from "./model/api-types";
 import { calendarEvent, calendarTarget, googleCalendarUrl, NO_DATES_TEXT } from "./model/calendar";
-import { areaLabel, CRITERION_NAMES, dateLabel, shortAreaLabel, supplyCountLabel, timeline, unitRows } from "./model/display";
+import { areaLabel, CRITERION_NAMES, dateLabel, originalButtonText, shortAreaLabel, supplyCountLabel, timeline, unitRows } from "./model/display";
 import type { CriterionResult } from "@shared/eligibility/types.ts";
 import {
   CHILD_HINT,
@@ -175,6 +175,9 @@ function Detail({ data }: { data: NoticeDetailResponse }) {
               ))}
             </ul>
           )}
+          {judgement?.residenceNote && (
+            <p className="mt-1 rounded-lg bg-danger-soft px-3 py-2 text-body font-bold text-ink">{judgement.residenceNote}</p>
+          )}
         </header>
         <OriginalLink notice={notice} />
         <div className="grid grid-cols-2 gap-2">
@@ -206,8 +209,14 @@ function OriginalLink({ notice }: { notice: NoticeDetail }) {
   return (
     <div className="flex flex-col gap-2">
       <a href={main.url} target="_blank" rel="noopener noreferrer" className={`${primaryButton} flex items-center justify-center`}>
-        원문 보기<span className="sr-only"> ({main.label}, 새 창)</span>
+        {originalButtonText(main)}
+        <span className="sr-only"> ({main.label}, 새 창)</span>
       </a>
+      {main.pageUrl && (
+        <a href={main.pageUrl} target="_blank" rel="noopener noreferrer" className={`${linkButton} self-start`}>
+          {main.label} 공고 글 보기<span className="sr-only"> (새 창)</span>
+        </a>
+      )}
       {others.map((s) => (
         <a key={s.source} href={s.url} target="_blank" rel="noopener noreferrer" className={`${linkButton} self-start`}>
           {s.label}에서 보기
@@ -495,7 +504,7 @@ function AiSummary({ notice, judgement, profile }: { notice: NoticeDetail; judge
           <p className="text-body">{view === "outOfArea" ? DETAIL_TEXT.aiOutOfArea : DETAIL_TEXT.aiPending}</p>
           {notice.sources[0] && (
             <a href={notice.sources[0].url} target="_blank" rel="noopener noreferrer" className={`${secondaryButton} flex items-center justify-center`}>
-              원문 보기
+              {originalButtonText(notice.sources[0])}
             </a>
           )}
           {view === "outOfArea" && (

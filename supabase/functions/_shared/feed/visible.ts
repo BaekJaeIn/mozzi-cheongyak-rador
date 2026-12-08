@@ -8,6 +8,7 @@ import type { RegionPick } from "../domain/profile.ts";
 import type { CriterionKey, CriterionResult, NoticeRegion, RouteJudgement, UnitJudgement, UserValueKey, Verdict } from "../eligibility/types.ts";
 import { APPLY_ROUTES, type ApplyRoute } from "../eligibility/routes.ts";
 import { isVisible } from "../eligibility/visibility.ts";
+import { residenceNoteOf, residenceShortNote } from "../eligibility/residence-note.ts";
 import { orderRegions } from "./place.ts";
 
 export interface DistrictInfo {
@@ -61,6 +62,8 @@ export interface FeedItem {
   firstSeenAt: string;
   /** 신혼 가구만 — 신청할 수 있어 보이는 방법 (변경 3 BR-U5-D20~D22). 노부부는 키 없음 */
   routeHint?: RouteHint;
+  /** 시·군 거주 조건 카드용 짧은 말 "안양시 거주·직장·재학자만" (변경 5 BR-U5-F1·F3). 조건이 없으면 키 없음 */
+  residenceNote?: string;
 }
 
 export interface RouteHint {
@@ -174,6 +177,7 @@ export function buildFeed(
     if (row.verdict === "ineligible" || status === "closed") continue; // isVisible과 같음 — 타입 좁히기
     const units = parseJudgementDetail(row.detail).units;
     const hint = routeHintOf(units);
+    const note = residenceNoteOf(units);
     items.push({
       id: n.id,
       title: n.title,
@@ -189,6 +193,7 @@ export function buildFeed(
       supplyTypes: feedSupplyTypes(units, labels),
       firstSeenAt: n.firstSeenAt,
       ...(hint ? { routeHint: hint } : {}),
+      ...(note ? { residenceNote: residenceShortNote(note) ?? note } : {}),
     });
   }
   return items.sort((a, b) => compareFeedItems({ ...a, noticeId: a.id }, { ...b, noticeId: b.id }));

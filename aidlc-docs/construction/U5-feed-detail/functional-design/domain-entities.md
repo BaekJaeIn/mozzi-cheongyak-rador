@@ -274,3 +274,47 @@ interface FeedItem {
 | P-U5-D2 | `routeHint`의 방법은 모두 보이는 주택형 중 그 판정을 받은 방법이고, 충족 방법이 하나라도 있으면 `verdict = eligible`이며 확인 필요 방법은 들어가지 않는다 | `routeHintOf` | 불변식 |
 | P-U5-D3 | 묶음의 첫 신청 방법 판정 = 묶음 판정(가장 좋은 것), 방법 목록은 판정 순서로 정렬돼 있다 | `groupJudgement` | 불변식 |
 | P-U5-D4 | `summarySection`: 신혼 가구에게 노부부 볼 점 글이 나오지 않고, 노부부에게 신혼 볼 점 글이 나오지 않는다 | 요약 절 | 불변식 |
+
+## 10. 변경 요청 5 (2026-12-08) — 거주 조건 한 줄, 도시공사 원문
+
+> 계획: `plans/U5-feed-detail-change-5-functional-design-plan.md` (Q1~Q3 = A). 규칙 business-rules §19.
+
+### 10.1 API에 더하는 것
+
+```ts
+// 피드 카드 (GET /api/feed) — 시·군 거주 조건이 있을 때만
+interface FeedItem {
+  // …기존 그대로
+  /** 카드용 짧은 말 "안양시 거주·직장·재학자만" (BR-U5-F3). 틀에 안 맞으면 문장 그대로 */
+  residenceNote?: string;
+}
+
+// 공고 상세 (GET /api/notices/:id) — 판정
+interface JudgementView {
+  // …기존 그대로
+  /** 긴 문장 "안양시에 살거나 일하거나 학교에 다니는 분만 신청할 수 있어요" (BR-U5-F5). 없으면 null */
+  residenceNote: string | null;
+}
+
+// 원문 링크
+interface SourceLink {
+  // …기존 그대로 (source, label, url, primary)
+  /** url이 도시공사 공고문 PDF 내려받기 주소면 true (BR-U5-F20) */
+  pdf?: true;
+  /** 공고 글 주소 — pdf일 때만 (BR-U5-F21) */
+  pageUrl?: string;
+}
+```
+
+- 서버 조회 형식 `SourceRow`에 `sourceNoticeNo`(DB `source_notices.source_notice_no`)를 더한다 — 공고 글 주소를 만든다
+- 피드 캐시(기기 저장)는 새 칸이 선택이라 옛 캐시도 그대로 읽힌다
+
+### 10.2 만드는 값 (순수 함수)
+
+| 함수 | 위치 | 설명 |
+|---|---|---|
+| `residenceShortNote(note)` | `_shared/eligibility/residence-note.ts` (U2 문구 옆) | U2 `MSG_C5.residenceSigungu` 두 틀의 역 → 짧은 말, 틀이 아니면 `null` |
+| `buildFeed` | `_shared/feed/visible.ts` | `residenceNoteOf(units)` → `residenceShortNote(…) ?? 문장` |
+| `toJudgementView` | `src/server/feed/build.ts` | `residenceNoteOf(detail.units)` |
+| `pickSources` | `src/server/feed/build.ts` | 도시공사 PDF면 `pdf`·`pageUrl` |
+| `originalButtonText(link)` | `src/features/notice/model/display.ts` | `pdf`면 "공고문 보기 (PDF)", 아니면 "원문 보기" |

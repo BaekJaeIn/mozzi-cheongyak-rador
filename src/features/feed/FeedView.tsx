@@ -158,6 +158,7 @@ export function NoticeCard({ item, today, isNew: fresh }: { item: FeedItem; toda
         </span>
         <span className="text-title font-bold leading-snug tracking-tight text-ink">{name}</span>
         {item.supplyTypes.length > 0 && <span className="text-body text-ink">{listWithMore(item.supplyTypes.map((s) => s.plain), 2)}</span>}
+        {item.residenceNote && <span className="text-body font-bold text-danger">{item.residenceNote}</span>}
         {item.routeHint && <span className="text-body font-bold text-primary">{routeHintText(item.routeHint)}</span>}
         <span className="flex flex-col text-caption text-muted">
           {places.length > 0 && <span>{listWithMore(places, 2, "")}</span>}

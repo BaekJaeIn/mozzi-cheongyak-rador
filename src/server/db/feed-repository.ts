@@ -10,7 +10,7 @@ const PAGE = 1000;
 
 const NOTICE_COLUMNS =
   "id, title, complex_name, location, provider, primary_source, tenure, announced_at, apply_start, apply_end, result_at, contract_start, contract_end, summary, summary_status, first_seen_at, regions, regions_ai";
-const BUNDLE_SELECT = `${NOTICE_COLUMNS}, housing_units(id, label, supply_type, exclusive_area_m2, supply_count), notice_districts(districts(id, name, sort_order)), source_notices(source, original_url, last_seen_at)`;
+const BUNDLE_SELECT = `${NOTICE_COLUMNS}, housing_units(id, label, supply_type, exclusive_area_m2, supply_count), notice_districts(districts(id, name, sort_order)), source_notices(source, source_notice_no, original_url, last_seen_at)`;
 
 interface DistrictJoin {
   districts: { id: string; name: string; sort_order: number } | null;
@@ -40,7 +40,7 @@ interface NoticeRowLite {
 interface BundleRow extends NoticeRowLite {
   housing_units: { id: string; label: string | null; supply_type: string; exclusive_area_m2: number | string | null; supply_count: number | null }[] | null;
   notice_districts: DistrictJoin[] | null;
-  source_notices: { source: SourceCode; original_url: string; last_seen_at: string }[] | null;
+  source_notices: { source: SourceCode; source_notice_no: string; original_url: string; last_seen_at: string }[] | null;
 }
 
 interface FeedJoinRow {
@@ -98,7 +98,12 @@ export function toBundle(r: BundleRow): NoticeBundle {
     exclusiveAreaM2: u.exclusive_area_m2 === null ? null : Number(u.exclusive_area_m2),
     supplyCount: u.supply_count,
   }));
-  const sources: SourceRow[] = (r.source_notices ?? []).map((s) => ({ source: s.source, originalUrl: s.original_url, lastSeenAt: toIso(s.last_seen_at) }));
+  const sources: SourceRow[] = (r.source_notices ?? []).map((s) => ({
+    source: s.source,
+    sourceNoticeNo: s.source_notice_no,
+    originalUrl: s.original_url,
+    lastSeenAt: toIso(s.last_seen_at),
+  }));
   return { notice: toNoticeCore(r), units, districts: toDistricts(r.notice_districts), sources };
 }
 

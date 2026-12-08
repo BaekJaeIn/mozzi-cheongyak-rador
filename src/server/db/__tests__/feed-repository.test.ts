@@ -83,13 +83,13 @@ describe("FeedQueryRepository", () => {
         first_seen_at: "2026-10-18T00:00:00Z",
         housing_units: [{ id: "u1", label: "46A", supply_type: "senior", exclusive_area_m2: "46.00", supply_count: 10 }],
         notice_districts: [{ districts: { id: "gyosan", name: "하남 교산", sort_order: 2 } }],
-        source_notices: [{ source: "lh_rental", original_url: "https://apply.lh.or.kr/x", last_seen_at: "2026-10-18T00:00:00Z" }],
+        source_notices: [{ source: "lh_rental", source_notice_no: "2026-0001", original_url: "https://apply.lh.or.kr/x", last_seen_at: "2026-10-18T00:00:00Z" }],
       },
       error: null,
     }));
     const bundle = await createFeedRepository(db).getNoticeBundle(NOTICE);
     expect(bundle?.units[0]).toEqual({ id: "u1", label: "46A", supplyType: "senior", exclusiveAreaM2: 46, supplyCount: 10 });
-    expect(bundle?.sources[0]).toMatchObject({ source: "lh_rental", originalUrl: "https://apply.lh.or.kr/x" });
+    expect(bundle?.sources[0]).toMatchObject({ source: "lh_rental", sourceNoticeNo: "2026-0001", originalUrl: "https://apply.lh.or.kr/x" });
     const select = String(calls[0]!.chain.find((c) => c.method === "select")!.args[0]);
     for (const banned of ["raw", "requirements", "ai_", "attachments", "*"]) expect(select).not.toContain(banned);
   });

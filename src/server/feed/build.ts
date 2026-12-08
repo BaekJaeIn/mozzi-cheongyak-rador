@@ -3,6 +3,7 @@ import type { IsoDate } from "@shared/domain/dates.ts";
 import { noticeStatus } from "@shared/domain/retention.ts";
 import type { SourceCode } from "@shared/db/types.ts";
 import { isVisible } from "@shared/eligibility/visibility.ts";
+import { residenceNoteOf } from "@shared/eligibility/residence-note.ts";
 import { labelOf, orderDistricts, parseJudgementDetail, type TypeLabels } from "@shared/feed/visible.ts";
 import { orderRegions } from "@shared/feed/place.ts";
 import type {
@@ -50,6 +51,24 @@ export function isHttpUrl(url: string): boolean {
   }
 }
 
+/** 도시공사 공고문 PDF 내려받기 주소 (변경 5 BR-U5-F20, U3 BR-U3-F24) */
+const CITY_CORP_SOURCES: ReadonlySet<SourceCode> = new Set(["anyang_uc", "gwangmyeong_uc"]);
+const CITY_CORP_PDF_PATH = "/jsp/admin/fileDownload.jsp";
+
+/** 도시공사 PDF면 { pdf, pageUrl? } — 공고 글 주소는 같은 사이트, 글번호가 숫자일 때만 (BR-U5-F20~F22) */
+export function cityCorpPdfLink(s: Pick<SourceRow, "source" | "originalUrl" | "sourceNoticeNo">): { pdf: true; pageUrl?: string } | null {
+  if (!CITY_CORP_SOURCES.has(s.source)) return null;
+  let u: URL;
+  try {
+    u = new URL(s.originalUrl);
+  } catch {
+    return null;
+  }
+  if (u.pathname !== CITY_CORP_PDF_PATH) return null;
+  const no = s.sourceNoticeNo.trim();
+  return /^\d+$/.test(no) ? { pdf: true, pageUrl: `${u.origin}/jsp/guser/notice_view.jsp?Noticeid=${no}` } : { pdf: true };
+}
+
 export function pickSources(sources: readonly SourceRow[], primary: SourceCode): SourceLink[] {
   // 출처마다 마지막으로 확인된 쓸 수 있는 주소 하나
   const best = new Map<SourceCode, SourceRow>();
@@ -66,6 +85,7 @@ export function pickSources(sources: readonly SourceRow[], primary: SourceCode):
     label: SOURCE_LABELS[s.source],
     url: s.originalUrl,
     primary: s === main,
+    ...cityCorpPdfLink(s),
   }));
 }
 
@@ -123,6 +143,7 @@ export function toJudgementView(record: JudgementRecord, status: NoticeDetail["s
     outdated: record.profileVersion < currentProfileVersion,
     baseDate: detail.baseDate ?? "",
     units: detail.units,
+    residenceNote: residenceNoteOf(detail.units), // 변경 5 BR-U5-F5
   };
 }
 

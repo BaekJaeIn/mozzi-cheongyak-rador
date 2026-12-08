@@ -187,3 +187,17 @@ export function step(state: BackState, event: BackEvent, watcherSupported: boole
 
 - 안내는 지금 자리(하단 메뉴 위, `aria-live="polite"`)에 새 문구, 3초
 - 바뀌지 않는 것: 갈 곳 규칙, 창 닫기(`useBackClose`), 상세의 [뒤로] 버튼(`useLastList`)
+
+## 11. 변경 요청 5 (2026-12-08) — 거주 조건 한 줄, 도시공사 원문
+
+> 규칙 business-rules §19, 형식 domain-entities §10.
+
+| 컴포넌트 | 바뀌는 것 |
+|---|---|
+| 피드 `NoticeCard` | `item.residenceNote`가 있으면 공급 유형 줄 아래(신청 방법 줄 위) `text-body font-bold text-danger` 한 줄 (BR-U5-F3·F4) |
+| 상세 `Detail` 머리 카드 | `judgement?.residenceNote`가 있으면 `header` 끝(공급 유형 아래), `OriginalLink` 위에 `rounded-lg bg-danger-soft px-3 py-2 text-body font-bold text-ink` 칸 (BR-U5-F5) |
+| `OriginalLink` | 큰 버튼 글 = `originalButtonText(main)`. `main.pageUrl`이 있으면 바로 아래 `linkButton` "{label} 공고 글 보기" (BR-U5-F20~F22·F25) |
+| `AiSummary` 보조 버튼 | 글 = `originalButtonText(sources[0])` (BR-U5-F24) |
+
+- 터치 크기·글자 크기는 지금 토큰 그대로(작은 링크도 `linkButton`의 최소 터치 크기)
+- 색: 카드 줄 `text-danger`(#d22030, 흰 바탕 대비 4.5:1 이상), 상세 칸 `bg-danger-soft` + `text-ink`

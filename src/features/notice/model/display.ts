@@ -2,7 +2,7 @@
 import { diffDays, type IsoDate } from "@shared/domain/dates.ts";
 import { noticeStatus } from "@shared/domain/retention.ts";
 import type { CriterionKey } from "@shared/eligibility/types.ts";
-import type { Schedule, UnitInfo } from "./api-types";
+import type { Schedule, SourceLink, UnitInfo } from "./api-types";
 
 // ---------- D-day (BR-U5-30~37) ----------
 
@@ -171,3 +171,10 @@ export const CRITERION_NAMES: Readonly<Record<CriterionKey, string>> = {
   firstTime: "생애최초",
   audience: "신청 대상", // 변경 4
 };
+
+// ---------- 원문 버튼 글 (변경 5 BR-U5-F20·F22·F24) ----------
+
+/** 도시공사 공고문 PDF면 "공고문 보기 (PDF)", 아니면 "원문 보기" */
+export function originalButtonText(link: Pick<SourceLink, "pdf">): string {
+  return link.pdf ? "공고문 보기 (PDF)" : "원문 보기";
+}

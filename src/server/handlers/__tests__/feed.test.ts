@@ -38,7 +38,7 @@ const bundle = (id: string, over: Partial<NoticeBundle["notice"]> = {}): NoticeB
   },
   units: [{ id: "u1", label: "46A", supplyType: "senior", exclusiveAreaM2: 46, supplyCount: 100 }],
   districts: [{ id: "gyosan", name: "하남 교산", sortOrder: 2 }],
-  sources: [{ source: "lh_rental", originalUrl: "https://apply.lh.or.kr/x", lastSeenAt: "2026-10-18T00:00:00.000Z" }],
+  sources: [{ source: "lh_rental", sourceNoticeNo: "1", originalUrl: "https://apply.lh.or.kr/x", lastSeenAt: "2026-10-18T00:00:00.000Z" }],
 });
 
 const feedRow = (id: string, verdict: FeedRow["verdict"] = "eligible"): FeedRow => ({

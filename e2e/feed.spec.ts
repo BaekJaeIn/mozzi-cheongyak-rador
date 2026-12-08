@@ -10,9 +10,12 @@ import {
   hasLocalDb,
   type RegionFixture,
   releaseRegistrationLimit,
+  SAMPLE_NEWLYWED_ANYANG_PROFILE,
   SAMPLE_NEWLYWED_PROFILE,
   SAMPLE_PROFILE_GANGSEO,
   type SeededNotice,
+  type CityCorpFixture,
+  seedCityCorpNotice,
   seedFeedNotices,
   seedNewlywedNotice,
   seedRegionNotices,
@@ -24,10 +27,12 @@ test.skip(!hasLocalDb(), "로컬 Supabase에서만 실행 (운영 DB에는 공�
 let fx: FeedFixture;
 let rx: RegionFixture;
 let nx: SeededNotice;
+let cx: CityCorpFixture;
 test.beforeAll(async ({}, testInfo) => {
   fx = await seedFeedNotices(testInfo.project.name);
   rx = await seedRegionNotices(testInfo.project.name); // 변경 2: 지구가 없는 서울 공고
   nx = await seedNewlywedNotice(testInfo.project.name); // 변경 3: 공공분양(신혼 특공·생애최초·일반공급)
+  cx = await seedCityCorpNotice(testInfo.project.name); // 변경 5: 안양도시공사 (시·군 거주 조건, 공고문 PDF)
 });
 test.afterAll(async ({}, testInfo) => {
   await cleanupFeedNotices(testInfo.project.name);
@@ -319,6 +324,33 @@ test("노부부 가구는 그대로: 카드에 신청 방법 줄이 없고 상�
   await card(page, fx.open.name).getByRole("link").first().click();
   await expect(page.getByRole("heading", { name: "노부부 가구가 볼 점" })).toBeVisible();
   await expect(page.getByText("신청 방법", { exact: true })).toHaveCount(0);
+});
+
+// ---------- 변경 5: 시·군 거주 조건 한 줄, 도시공사 원문 (BR-U5-F3~F5·F20~F25) ----------
+
+test("안양 공고: 카드에 거주 조건 짧은 말, 상세에 조건 칸·공고문 PDF·공고 글 링크", async ({ page }) => {
+  await seedStoredProfile(page, SAMPLE_NEWLYWED_ANYANG_PROFILE);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "맞춤 공고" })).toBeVisible({ timeout: 15_000 });
+  const anyang = card(page, cx.name);
+  await expect(anyang).toBeVisible({ timeout: 15_000 });
+  await expect(anyang.getByText("안양시 거주·직장·재학자만", { exact: true })).toBeVisible();
+  await axe(page);
+
+  await anyang.getByRole("link").first().click();
+  await expect(page.getByRole("heading", { level: 1, name: cx.name })).toBeVisible();
+  await expect(page.getByText("안양시에 살거나 일하거나 학교에 다니는 분만 신청할 수 있어요").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /^공고문 보기 \(PDF\)/ }).first()).toHaveAttribute("href", cx.url);
+  await expect(page.getByRole("link", { name: /^안양도시공사 공고 글 보기/ })).toHaveAttribute("href", cx.pageUrl);
+  await axe(page);
+});
+
+test("다른 출처 공고는 조건 줄이 없고 원문 버튼 글도 그대로", async ({ page }) => {
+  await openFeed(page);
+  await expect(card(page, fx.open.name).getByText(/거주자만|거주·직장·재학자만/)).toHaveCount(0);
+  await card(page, fx.open.name).getByRole("link").first().click();
+  await expect(page.getByRole("link", { name: /원문 보기/ }).first()).toHaveAttribute("href", fx.open.url);
+  await expect(page.getByRole("link", { name: /공고문 보기 \(PDF\)|공고 글 보기/ })).toHaveCount(0);
 });
 
 // ---------- 변경 3 U6: 관심 공고 서버 저장·마감 알림 스위치 (BR-U6-D1~D5·D40~D42) ----------

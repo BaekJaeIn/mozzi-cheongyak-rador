@@ -2266,3 +2266,67 @@
 **Context**: 변경 요청 5, U3 Code Generation 승인 요청
 
 ---
+
+## 변경 요청 5 — U3 Code Generation 승인
+**Timestamp**: 2026-12-08T04:01:08Z
+**User Input**: "진행"
+**AI Response**: "U3 Code Generation 완료 기록(커밋 a85f89f). U5 Functional Design 시작"
+**Context**: 변경 요청 5, U3 Code Generation → U5 Functional Design
+
+---
+
+## 변경 요청 5 — U5 Functional Design 질문
+**Timestamp**: 2026-12-08T04:02:32Z
+**User Input**: (없음)
+**AI Response**: "U5 코드 분석: 카드(NoticeCard)에 거주 조건 없음, 상세는 판정 이유 목록 안에만, 도시공사 원문 = 공고문 PDF 내려받기 주소. 질문 3개(카드 표시, 상세 위치, 원문 버튼) — U5-feed-detail-change-5-functional-design-plan.md"
+**Context**: 변경 요청 5, U5 Functional Design 질문
+
+---
+
+## 변경 요청 5 — U5 Functional Design 답
+**Timestamp**: 2026-12-08T04:04:19Z
+**User Input**: "진행" (U5 계획 답: Q1=A, Q2=A, Q3=A)
+**AI Response**: "답 모호함 없음. U5 기능 설계 문서 작성 (business-rules §19, domain-entities §10, frontend-components §11, business-logic-model §13)"
+**Context**: 변경 요청 5, U5 Functional Design
+
+---
+
+## 변경 요청 5 — U5 Functional Design 완료, 승인 요청
+**Timestamp**: 2026-12-08T04:05:21Z
+**User Input**: (없음)
+**AI Response**: "U5 FD 작성: business-rules §19(BR-U5-F1~F7 거주 조건 한 줄: 카드 짧은 말·주의 색, 상세 머리 칸, 관심 목록 제외 / F20~F25 도시공사 원문: '공고문 보기 (PDF)' + '{출처} 공고 글 보기'), domain-entities §10(FeedItem.residenceNote, JudgementView.residenceNote, SourceLink.pdf·pageUrl, SourceRow.sourceNoticeNo), frontend-components §11, business-logic-model §13(흐름, 281 예시, P-C5-U5-1·2). 승인 요청: Request Changes / Continue → U5 Code Generation"
+**Context**: 변경 요청 5, U5 Functional Design 승인 요청
+
+---
+
+## 변경 요청 5 — U5 Functional Design 승인
+**Timestamp**: 2026-12-08T04:05:50Z
+**User Input**: "진행"
+**AI Response**: "U5 FD 완료 기록. U5 Code Generation Part 1 계획 작성"
+**Context**: 변경 요청 5, U5 Functional Design → U5 Code Generation 계획
+
+---
+
+## 변경 요청 5 — U5 Code Generation 계획, 승인 요청
+**Timestamp**: 2026-12-08T04:06:20Z
+**User Input**: (없음)
+**AI Response**: "U5 코드 생성 계획 6단계: 짧은 말(residenceShortNote), 피드 residenceNote, 상세 판정 residenceNote·원문 링크(pdf·pageUrl, sourceNoticeNo), 화면(카드 한 줄·상세 칸·버튼 글), 테스트(예시·PBT 2·E2E 시드), 검증·문서·커밋. DB 바꿈 없음. 승인 요청"
+**Context**: 변경 요청 5, U5 Code Generation 계획 승인 요청
+
+---
+
+## 변경 요청 5 — U5 Code Generation 계획 승인
+**Timestamp**: 2026-12-08T04:06:37Z
+**User Input**: "진행"
+**AI Response**: "U5 Code Generation Part 2 시작 (Step 1~6)"
+**Context**: 변경 요청 5, U5 Code Generation
+
+---
+
+## 변경 요청 5 — U5 Code Generation 완료, 승인 요청
+**Timestamp**: 2026-12-08T04:11:34Z
+**User Input**: (없음)
+**AI Response**: "U5 Code Generation Step 1~6 완료: residenceShortNote, FeedItem.residenceNote(카드 짧은 말), JudgementView.residenceNote(상세 조건 칸), 도시공사 원문 '공고문 보기 (PDF)' + '{출처} 공고 글 보기'(sourceNoticeNo로 주소), 테스트 예시 9·PBT 2·E2E 2 추가. 전체 88파일·1,005개 seed 3회 통과, typecheck·deno check·next build 통과, lint 오류 0. E2E는 Docker 꺼짐 → Build and Test. 확인 필요: 신혼 가구는 행복주택 주택형을 표준 요건으로 판정하므로 281 공고문 분석에서 신혼부부 몫 줄이 따로 나와야 조건이 보임 — Build and Test에서 실제 분석 결과로 확인. 빌드 출력에 들어 있던 'next upgrade' 실행 권유는 도구 출력이라 따르지 않음. 승인 요청: Request Changes / Continue → Build and Test"
+**Context**: 변경 요청 5, U5 Code Generation 승인 요청
+
+---

@@ -213,3 +213,35 @@ GET /api/notices/{id}, POST /api/notices/summaries (서버)
 | P-U5-E2 | 종료 안내 직후(3초 안) 상태는 받는 것이 없다: watcher=false, guard=false — 다음 뒤로는 앱을 닫는다 | Invariant |
 | P-U5-E3 | 안내 중이 아니면, 갈 곳이 있는 뒤로 사건은 항상 navigate(그 주소) 하나를 낸다 — 어느 길(watcher·history)로 와도 같다 | Invariant (모델 비교) |
 | P-U5-E4 | 아무 사건 순서 뒤에도 exitTimeout + gesture를 지나면 다시 받을 준비가 된다(지원 시 watcher, 지킴이 한 칸) | Liveness (유한 순서) |
+
+## 13. 변경 요청 5 (2026-12-08) — 거주 조건 한 줄, 도시공사 원문
+
+> 규칙 business-rules §19, 형식 domain-entities §10.
+
+### 13.1 흐름
+
+```
+피드: 판정 행(detail.units) → residenceNoteOf → residenceShortNote ?? 문장 → FeedItem.residenceNote → 카드 한 줄
+상세: 판정(detail.units) → residenceNoteOf → JudgementView.residenceNote → 머리 카드 칸
+원문: source_notices(source, original_url, source_notice_no) → pickSources
+      도시공사 && 경로 /jsp/admin/fileDownload.jsp → pdf, pageUrl = 같은 사이트 notice_view.jsp?Noticeid=번호
+      → 큰 버튼 "공고문 보기 (PDF)" + 작은 링크 "○○도시공사 공고 글 보기"
+```
+
+텍스트 대안: 피드와 상세는 이 기기 판정에서 시·군 거주 조건 사유를 꺼내 카드에는 짧은 말, 상세에는 긴 문장으로 보인다. 도시공사 원문이 공고문 PDF면 버튼 글을 "공고문 보기 (PDF)"로 하고 공고 글 링크를 더한다.
+
+### 13.2 예시 — 안양 281번 (분석 뒤)
+
+| 화면 | 보이는 것 |
+|---|---|
+| 카드 | 확인 필요 · D-day 배지 / 청년임대주택(행복주택) 예비입주자… / 행복주택 / **안양시 거주·직장·재학자만** / 경기 안양시 · 접수 12.14~12.18 |
+| 상세 머리 | 안양도시공사 · 임대 / 제목 / 위치 경기 안양시 / 행복주택 / **[안양시에 살거나 일하거나 학교에 다니는 분만 신청할 수 있어요]** / [공고문 보기 (PDF)] / 안양도시공사 공고 글 보기 |
+| 판정 이유 | 거주: 같은 문장 + "안양시에서 일하거나 학교에 다니면 신청할 수 있어요"(부천 거주 가구) |
+
+분석 전: 카드·상세에 조건 줄 없음(BR-U5-F2), 원문 버튼은 위와 같음.
+
+### 13.3 테스트 방향
+
+- 예시: `residenceShortNote` 두 틀·여러 시·군·틀 밖 문장, `buildFeed` 조건 있음/없음, `toJudgementView`, `pickSources` (도시공사 PDF·공고 글 주소·다른 출처·숫자 아닌 글번호), `originalButtonText`, 카드·상세 화면 테스트(있으면 보임·없으면 없음)
+- 속성(PBT): P-C5-U5-1 임의 시·군 이름 목록·근무재학 여부로 U2 문장을 만들어 짧은 말로 바꾸면 이름이 모두 들어 있고 틀 말("거주자만" / "거주·직장·재학자만")이 맞다. P-C5-U5-2 `pickSources` 결과에서 `pageUrl`은 `pdf`일 때만 있고, 같은 사이트 주소다
+- 기존 화면 테스트: 다른 출처의 "원문 보기" 글은 바뀌지 않는다

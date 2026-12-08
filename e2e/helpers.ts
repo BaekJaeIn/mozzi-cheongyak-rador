@@ -331,6 +331,67 @@ export async function seedNewlywedNotice(tag: string): Promise<SeededNotice> {
   return { id, name, url };
 }
 
+// ---------- 변경 5: 안양도시공사 청년임대주택 (시·군 거주 조건, 공고문 PDF 원문) ----------
+
+/** 신혼 가구 프로필 — 관심 지역 경기 안양시, 신혼부부 몫 임대 소득 안 (변경 5 E2E) */
+export const SAMPLE_NEWLYWED_ANYANG_PROFILE = {
+  ...SAMPLE_NEWLYWED_PROFILE,
+  money: { monthlyIncome: 250, spouseMonthlyIncome: 100, totalAsset: 8000, carValue: 0, spouseEarns: true },
+  prefs: { ...SAMPLE_NEWLYWED_PROFILE.prefs, districtIds: [], regions: [{ sido: "경기", sigungu: "안양시" }] },
+};
+
+export interface CityCorpFixture extends SeededNotice {
+  pageUrl: string;
+}
+
+/** 안양 청년임대주택 1건: 신혼부부 몫 줄에 "안양시 거주·직장·재학" 조건, 원문 = 공고문 PDF 주소 */
+export async function seedCityCorpNotice(tag: string): Promise<CityCorpFixture> {
+  const name = `E2E 안양 청년임대주택 ${tag} 예비입주자 모집 공고`;
+  const no = String(90_000 + [...tag].reduce((a, c) => a + c.charCodeAt(0), 0)); // 공고 글 주소는 숫자 글번호만
+  const [notice] = (await rest("notices", {
+    method: "POST",
+    prefer: "return=representation",
+    body: JSON.stringify({
+      dedup_key: `e2e:${tag}:city-corp`,
+      title: name,
+      complex_name: null,
+      location: "경기도 안양시",
+      sido: "경기",
+      sigungu: "안양시",
+      regions: [{ sido: "경기", sigungu: "안양시" }],
+      audiences: ["youth", "newlywed"],
+      provider: "안양도시공사",
+      primary_source: "anyang_uc",
+      tenure: "rent",
+      announced_at: kstDate(-8),
+      apply_start: kstDate(6),
+      apply_end: kstDate(10),
+      summary_status: "pending",
+    }),
+  })) as { id: string }[];
+  const id = notice!.id;
+  await rest("housing_units", {
+    method: "POST",
+    body: JSON.stringify({
+      notice_id: id,
+      label: "신혼부부",
+      supply_type: "rental_newlywed_supply",
+      exclusive_area_m2: 36,
+      supply_count: 10,
+      requirements: {
+        residence: { sidoIn: ["경기"], sigunguIn: [{ sido: "경기", sigungu: "안양시" }], workOrSchoolAllowed: true },
+        homeless: { minYears: null },
+      },
+    }),
+  });
+  const url = "https://auchome.auc.or.kr/jsp/admin/fileDownload.jsp?file_id=209&detail_file_id=466";
+  await rest("source_notices", {
+    method: "POST",
+    body: JSON.stringify({ source: "anyang_uc", source_notice_no: no, notice_id: id, original_url: url, content_hash: "e2e" }),
+  });
+  return { id, name, url, pageUrl: `https://auchome.auc.or.kr/jsp/guser/notice_view.jsp?Noticeid=${no}` };
+}
+
 // ---------- 변경 3 U6: 서버의 관심 공고 ID (로컬 Supabase 전용) ----------
 export async function serverBookmarks(deviceId: string): Promise<string[]> {
   const rows = (await rest(`device_bookmarks?select=notice_id&device_id=eq.${deviceId}`, { method: "GET", prefer: "return=representation" })) as { notice_id: string }[];

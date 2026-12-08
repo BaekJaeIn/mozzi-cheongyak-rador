@@ -40,6 +40,8 @@ export interface UnitRow {
 export interface SourceRow {
   source: SourceCode;
   originalUrl: string;
+  /** 원천 글번호 (변경 5: 도시공사 공고 글 주소, BR-U5-F21) */
+  sourceNoticeNo: string;
   /** ISO 시각 */
   lastSeenAt: string;
 }
