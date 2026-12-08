@@ -32,16 +32,16 @@ select is((select count(*)::int from public.notices where dedup_key like 'ra-%' 
 select is((select supply_type from public.housing_units hu join public.notices n on n.id = hu.notice_id where n.dedup_key = 'ra-1'), 'newlywed_special_supply', '새 공급유형 주택형 저장 (외래 키)');
 
 -- 분석 판 저장
-select public.upsert_notice_bundle(pg_temp.bundle('ra-v2', '{"summary":{"eligibilityPlain":"a","forSeniorCouple":"b","forNewlywed":"c"},"summary_status":"done","analysis_version":2}'));
-select is((select analysis_version from public.notices where dedup_key = 'ra-v2'), 2, '분석 저장은 판 2');
+select public.upsert_notice_bundle(pg_temp.bundle('ra-v2', '{"summary":{"eligibilityPlain":"a","forSeniorCouple":"b","forNewlywed":"c"},"summary_status":"done","analysis_version":4}'));
+select is((select analysis_version from public.notices where dedup_key = 'ra-v2'), 4, '분석 저장은 판 4 (지금 판, 변경 5)');
 select is((select summary ->> 'forNewlywed' from public.notices where dedup_key = 'ra-v2'), 'c', '신혼부부가 볼 점 저장');
 select public.upsert_notice_bundle(pg_temp.bundle('ra-v2'));
-select is((select analysis_version from public.notices where dedup_key = 'ra-v2'), 2, '수집 저장은 판을 건드리지 않음');
+select is((select analysis_version from public.notices where dedup_key = 'ra-v2'), 4, '수집 저장은 판을 건드리지 않음');
 
 -- 다시 분석: 하루 5건
 create temp table t_claim1 as select id from public.claim_notices_for_reanalysis(10, now()) as id;
 select is((select count(*)::int from t_claim1 c join public.notices n on n.id = c.id where n.dedup_key like 'ra-%'), 5, '하루 5건까지');
-select ok(not exists (select 1 from t_claim1 c join public.notices n on n.id = c.id where n.dedup_key = 'ra-v2'), '판 2는 대상 아님');
+select ok(not exists (select 1 from t_claim1 c join public.notices n on n.id = c.id where n.dedup_key = 'ra-v2'), '지금 판(4)은 대상 아님');
 update public.notices set ai_claimed_at = null where dedup_key like 'ra-%';
 select is((select count(*)::int from public.claim_notices_for_reanalysis(10, now())), 0, '같은 날 더는 없음');
 
