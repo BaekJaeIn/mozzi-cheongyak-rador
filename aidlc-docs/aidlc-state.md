@@ -133,5 +133,5 @@
 - [x] U3 Code Generation (2026-12-08 승인, 커밋 a85f89f; pgTAP은 Build and Test에서)
 - [x] U5 Functional Design (2026-12-08 승인, Q1~Q3 = A)
 - [x] U5 Code Generation (2026-12-08 승인, 커밋 1751257; E2E는 Build and Test에서)
-- [ ] Build and Test (변경 5) — 진행 중
+- [ ] Build and Test (변경 5) — 운영 반영·281 보완 완료, 승인 대기 (휴대폰 확인은 사용자)
 - 계획: U2(FD·Code) → U3(FD·Code) → U5(FD 작게·Code) → Build and Test
