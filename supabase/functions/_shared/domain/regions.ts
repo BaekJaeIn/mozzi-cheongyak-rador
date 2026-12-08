@@ -23,6 +23,11 @@ export function isCapitalSido(value: unknown): value is CapitalSido {
   return typeof value === "string" && (CAPITAL_SIDO as readonly string[]).includes(value);
 }
 
+/** 특례시 이름 → 목록 이름: "화성특례시" → "화성시" (변경 4 BR-U3-E1, 변경 5에서 공용으로). 멱등 */
+export function withoutSpecialCity(name: string): string {
+  return name.replace(/특례시$/, "시");
+}
+
 /** 수도권 시도의 시군구 목록에 있는지 */
 export function isCapitalSigungu(sido: CapitalSido, sigungu: string): boolean {
   return CAPITAL_SIGUNGU[sido].includes(sigungu);

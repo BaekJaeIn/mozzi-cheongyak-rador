@@ -74,9 +74,9 @@
 - 계획: User Stories(가볍게) → U2(FD·Code) → U3(FD·NFR-R·NFR-D·Code) → U4(FD·Code) → U5(FD·Code) → Build and Test
 
 ## Current Status
-- **Lifecycle Phase**: CONSTRUCTION
-- **Current Stage**: Build and Test
-- **Next Stage**: Operations (placeholder)
+- **Lifecycle Phase**: CONSTRUCTION (변경 요청 5)
+- **Current Stage**: U2 Code Generation (변경 요청 5)
+- **Next Stage**: U3 Functional Design (변경 요청 5)
 
 ## Unit Progress (CONSTRUCTION, 순서대로)
 | Unit | FD | NFR-R | NFR-D | Infra | Code | 상태 |
@@ -120,4 +120,13 @@
 - [x] U5 Code Generation (2026-10-25 승인, 커밋 3622c17·1cb2584)
 - [x] Build and Test (변경 4) — 2026-10-25 승인 (운영 반영 0015·0016·키·함수·push 301b365). 남은 것: 사용자·부모님 휴대폰 확인, Vault 알림 설정, SH 다시 저장
 - [-] Operations — placeholder (변경 4 완료)
+- 계획: U2(FD·Code) → U3(FD·Code) → U5(FD 작게·Code) → Build and Test
+
+## 변경 요청 5 (2026-12-08~)
+- 내용: 안양도시공사 청년임대주택(행복주택)·광명도시공사 임대 공고 수집 — (예비)신혼부부 몫 포함, 시·군 거주 조건 표시
+- [x] Requirements Analysis — requirements.md §12 (2026-12-08 승인, Q1=A·Q2=A·Q3=A·Q4=B, 광명 추가)
+- [-] User Stories — 생략 (기존 스토리 안의 소스 추가)
+- [x] Workflow Planning — change-5-execution-plan.md (2026-12-08 승인)
+- [x] U2 Functional Design (2026-12-08 승인)
+- [ ] U2 Code Generation — Step 1~9 완료 (테스트 959), 승인 대기
 - 계획: U2(FD·Code) → U3(FD·Code) → U5(FD 작게·Code) → Build and Test

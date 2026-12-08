@@ -480,3 +480,56 @@ audienceBlocked(kind, audiences) = audiences.length > 0 && !audiences.some(a => 
 | happy_unknown · national_rental_unknown | own_type | rental_newlywed (지금 happy_senior와 같은 판정) |
 | happy_senior · national_rental_senior | own_type | **없음 → 미충족 "어르신 대상 주택이에요"** (바뀜) |
 | 그 밖 | 변경 3 그대로 | 변경 3 그대로 |
+
+---
+
+## 변경 요청 5 (2026-12-08) — 시·군 거주 조건·신혼 임대 소득
+
+> 근거: requirements §12 (C5-D5, FR-C5-10~13), 계획 `U2-eligibility-engine-change-5-functional-design-plan.md` 답 Q1~Q3 = A. 규칙은 business-rules §13.
+
+### 거주 요건 `residence` 넓힘
+
+```ts
+interface ResidenceRequirement {
+  sidoIn: string[];                                   // 지금 그대로 (줄임 시도 이름, 1개 이상)
+  sigunguIn?: { sido: string; sigungu: string }[];    // 새: 시·군 단위 조건 (예: [{ sido: "경기", sigungu: "안양시" }])
+  workOrSchoolAllowed?: boolean | "unknown";          // 새: 직장(소득 근거지)·재학 대학 소재지도 인정하는지
+}
+```
+
+- 형식 검증(`validateRequirements`): `sigunguIn`이 있으면 1개 이상, 각 `sido`는 `sidoIn` 안에 있어야 하고 `sigungu`는 1~20자. 시도는 줄임 이름으로, 시·군은 공용 목록 이름(특례시 등 정리, 변경 4 FR-C4-1과 같은 함수)으로 맞춘다. 틀리면 추출 결과 전체를 믿지 않음(지금 규칙)
+- `workOrSchoolAllowed` 없음 = `"unknown"`
+- 시·군 조건만 있는 공고도 `sidoIn`을 채운다(그 시·군의 시도) — 기존 표시·저장 형식과 맞춤
+
+### 소득 요건 `income` 더함
+
+```ts
+interface IncomeRequirement {
+  // …지금 칸 그대로
+  dualIncomePercentBySize?: Record<1|2|…|8, number>;  // 새: 맞벌이 크기별 기준 (예: { 2: 130 }), 없는 크기는 dualIncomePercent
+  childBonus?: { one: number; twoPlus: number };      // 새: 자녀 가산 %p (예: { one: 10, twoPlus: 20 })
+}
+```
+
+### 자산 요건 `asset` 더함
+
+```ts
+type AssetRequirement = { maxManwon: number; childBonus?: { one: number; twoPlus: number } }; // 가산 % (총자산 기준에 곱함)
+```
+
+- 자동차(`car`)는 가산 없음(안양 공고: 자녀 수와 상관없이 4,542만 원)
+
+### 판정 결과 코드 추가 (`CriterionResult.code`)
+
+| 조건 | 코드 | 판정 |
+|---|---|---|
+| residence | `residence_sigungu_ok` | eligible |
+| residence | `residence_sigungu_unknown` (사는 시도 또는 시·군을 모름) | unknown |
+| residence | `residence_sigungu_work` (다른 시·군, 직장·재학 인정) | unknown |
+| residence | `residence_sigungu_outside` (다른 시·군, 직장·재학 인정 안 함 또는 모름) | unknown |
+| income | `income_child_bonus` | unknown |
+| asset | `asset_child_bonus` | unknown |
+
+### 가구 정보
+
+- 바뀌지 않음. `residence.sigungu`(사는 시·군)와 `newlywed.children`(자녀 수, 태아 포함)를 읽기만 한다. `children`은 변경 3까지 판정에 쓰지 않았고(BR-U2-D42), 이번에 **자녀 가산 확인 필요**에만 쓴다(BR-U2-F21)

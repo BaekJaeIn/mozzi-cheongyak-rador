@@ -1,5 +1,6 @@
 // 주택형 요건 (U2 domain-entities §2). 키가 없으면 조건 없음, "unknown"이면 조건은 있으나 내용을 모름.
 import { normalizeSido } from "./profile.ts";
+import { withoutSpecialCity } from "./regions.ts";
 
 export type Unknown = "unknown";
 export type IncomeBasis = "urban_worker" | "median";
@@ -17,6 +18,25 @@ export interface IncomeRequirement {
   /** 우선공급 기준 (안내만, BR-U2-D25) — 예: 100%, 배우자 소득 있으면 120% */
   priorityPercent?: number;
   priorityDualIncomePercent?: number;
+  /** 맞벌이 크기별 기준 (변경 5 BR-U2-F10) — 없는 크기는 dualIncomePercent */
+  dualIncomePercentBySize?: Record<number, number>;
+  /** 자녀 가산 %p (변경 5 BR-U2-F21) — 넘어도 가산 안이면 확인 필요 */
+  childBonus?: ChildBonus;
+}
+
+/** 자녀 가산: 1명 one, 2명 이상 twoPlus (변경 5 domain-entities) */
+export interface ChildBonus {
+  one: number;
+  twoPlus: number;
+}
+
+/** 거주 (BR-U2-51, 변경 5 BR-U2-F1~F8) */
+export interface ResidenceRequirement {
+  sidoIn: string[];
+  /** 시·군 단위 조건. 있으면 미충족을 내지 않는다 (BR-U2-F2) */
+  sigunguIn?: { sido: string; sigungu: string }[];
+  /** 직장(소득 근거지)·재학 대학 소재지도 인정하는지. 없음 = "unknown" */
+  workOrSchoolAllowed?: boolean | Unknown;
 }
 
 /** 혼인 (변경 3 BR-U2-D20~22) */
@@ -50,10 +70,10 @@ export interface Requirements {
   age?: { minAge: number; who: "member" | "head" } | Unknown;
   homeless?: { minYears: number | null } | Unknown;
   income?: IncomeRequirement | Unknown;
-  asset?: { maxManwon: number } | Unknown;
+  asset?: { maxManwon: number; childBonus?: ChildBonus } | Unknown;
   car?: { maxManwon: number } | Unknown;
   savings?: SavingsRequirement | Unknown;
-  residence?: { sidoIn: string[] } | Unknown;
+  residence?: ResidenceRequirement | Unknown;
   household?: { headRequired: boolean } | Unknown;
   welfare?: WelfareRequirement | Unknown;
   marriage?: MarriageRequirement | Unknown;
@@ -102,8 +122,45 @@ function isIncome(v: unknown): v is IncomeRequirement {
     (v.appliesToAreaMaxM2 === undefined || isNum(v.appliesToAreaMaxM2, 1, 1000)) &&
     (v.overLottery === undefined || (isObject(v.overLottery) && isInt(v.overLottery.realEstateMaxManwon, 0, 10_000_000))) &&
     (v.priorityPercent === undefined || isNum(v.priorityPercent, 1, 500)) &&
-    (v.priorityDualIncomePercent === undefined || isNum(v.priorityDualIncomePercent, 1, 500))
+    (v.priorityDualIncomePercent === undefined || isNum(v.priorityDualIncomePercent, 1, 500)) &&
+    (v.dualIncomePercentBySize === undefined || isSizeMap(v.dualIncomePercentBySize, 1, 500, false)) &&
+    (v.childBonus === undefined || isChildBonus(v.childBonus))
   );
+}
+
+function isChildBonus(v: unknown): v is ChildBonus {
+  return isObject(v) && isNum(v.one, 0, 100) && isNum(v.twoPlus, 0, 100);
+}
+
+function isResidence(v: unknown): boolean {
+  if (!isObject(v) || !Array.isArray(v.sidoIn) || v.sidoIn.length === 0) return false;
+  if (!v.sidoIn.every((s) => typeof s === "string" && s.length > 0 && s.length <= 20)) return false;
+  if (v.workOrSchoolAllowed !== undefined && typeof v.workOrSchoolAllowed !== "boolean" && v.workOrSchoolAllowed !== "unknown") return false;
+  if (v.sigunguIn === undefined) return true;
+  const sidos = new Set((v.sidoIn as string[]).map(normalizeSido));
+  return (
+    Array.isArray(v.sigunguIn) &&
+    v.sigunguIn.length > 0 &&
+    v.sigunguIn.every(
+      (p) =>
+        isObject(p) &&
+        typeof p.sido === "string" &&
+        sidos.has(normalizeSido(p.sido)) &&
+        typeof p.sigungu === "string" &&
+        p.sigungu.trim().length > 0 &&
+        p.sigungu.trim().length <= 20,
+    )
+  );
+}
+
+/** 거주 요건 이름 정리: 시도 줄임 이름, 시·군 공백·특례시 정리 (변경 5) */
+function normalizeResidence(v: ResidenceRequirement): ResidenceRequirement {
+  const out: ResidenceRequirement = { sidoIn: v.sidoIn.map(normalizeSido) };
+  if (v.sigunguIn !== undefined) {
+    out.sigunguIn = v.sigunguIn.map((p) => ({ sido: normalizeSido(p.sido), sigungu: withoutSpecialCity(p.sigungu.normalize("NFC").replace(/\s+/g, "")) }));
+  }
+  if (v.workOrSchoolAllowed !== undefined) out.workOrSchoolAllowed = v.workOrSchoolAllowed;
+  return out;
 }
 
 const WELFARE_KINDS: readonly WelfareKind[] = ["livelihood_or_medical", "near_poverty", "other_priority"];
@@ -112,7 +169,7 @@ const VALIDATORS: Record<RequirementKey, (v: unknown) => boolean> = {
   age: (v) => isObject(v) && isInt(v.minAge, 0, 120) && (v.who === "member" || v.who === "head"),
   homeless: (v) => isObject(v) && (v.minYears === null || isInt(v.minYears, 0, 100)),
   income: isIncome,
-  asset: (v) => isObject(v) && isInt(v.maxManwon, 0, 10_000_000),
+  asset: (v) => isObject(v) && isInt(v.maxManwon, 0, 10_000_000) && (v.childBonus === undefined || isChildBonus(v.childBonus)),
   car: (v) => isObject(v) && isInt(v.maxManwon, 0, 10_000_000),
   savings: (v) =>
     isObject(v) &&
@@ -120,11 +177,7 @@ const VALIDATORS: Record<RequirementKey, (v: unknown) => boolean> = {
     (v.minPayments === undefined || isInt(v.minPayments, 0, 600)) &&
     (v.depositRule === undefined || v.depositRule === "private_by_region_area") &&
     (v.minDepositManwon === undefined || isInt(v.minDepositManwon, 0, 100_000)),
-  residence: (v) =>
-    isObject(v) &&
-    Array.isArray(v.sidoIn) &&
-    v.sidoIn.length > 0 &&
-    v.sidoIn.every((s) => typeof s === "string" && s.length > 0 && s.length <= 20),
+  residence: isResidence,
   household: (v) => isObject(v) && typeof v.headRequired === "boolean",
   welfare: (v) =>
     isObject(v) &&
@@ -158,7 +211,7 @@ export function validateRequirements(input: unknown): Requirements | null {
     }
     if (!VALIDATORS[k](value)) return null;
     (out as Record<string, unknown>)[k] =
-      k === "residence" ? { sidoIn: (value as { sidoIn: string[] }).sidoIn.map(normalizeSido) } : value;
+      k === "residence" ? normalizeResidence(value as ResidenceRequirement) : value;
   }
   return out;
 }

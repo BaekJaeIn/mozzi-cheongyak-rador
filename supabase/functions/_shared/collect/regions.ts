@@ -1,6 +1,6 @@
 // 공고 지역 판별 (U3 변경 2 BR-U3-C4~C9, P-U3-C6) — DB·네트워크 없는 순수 함수
 import { type DistrictRule } from "../domain/district-matcher.ts";
-import { type CapitalSido, CAPITAL_SIDO, CAPITAL_SIGUNGU, isCapitalSido, normalizeSido } from "../domain/regions.ts";
+import { type CapitalSido, CAPITAL_SIDO, CAPITAL_SIGUNGU, isCapitalSido, normalizeSido, withoutSpecialCity } from "../domain/regions.ts";
 import type { NoticeRegion } from "../eligibility/types.ts";
 
 /**
@@ -22,10 +22,8 @@ export function incheonNewGu(oldGu: string, text: string): string | null {
   return null;
 }
 
-/** 특례시 이름 → 목록 이름: "화성특례시" → "화성시" (변경 4 BR-U3-E1). 멱등 */
-export function withoutSpecialCity(name: string): string {
-  return name.replace(/특례시$/, "시");
-}
+/** 특례시 이름 정리 — 판정(U2)과 같은 함수 (변경 5) */
+export { withoutSpecialCity };
 
 /**
  * 시군구 문자열을 공용 목록 값으로 (BR-U3-C4): 그대로 / "고양시 덕양구" → 고양시 / 인천 옛 구 → 새 구 / 못 맞추면 null.

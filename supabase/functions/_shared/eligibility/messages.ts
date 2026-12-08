@@ -55,6 +55,18 @@ export const MSG_NEWLYWED = {
   standardNote: "일반적인 기준이에요. 공고문에서 확인해 주세요",
 } as const;
 
+/** 변경 5 시·군 거주 조건·자녀 가산 (BR-U2-F5~F8·F21·F22) */
+export const MSG_C5 = {
+  /** 시·군 이름을 "·"로 잇는다. 시도 없이 (F8) */
+  residenceSigungu: (names: readonly string[], workOrSchool: boolean) =>
+    workOrSchool
+      ? `${names.join("·")}에 살거나 일하거나 학교에 다니는 분만 신청할 수 있어요`
+      : `${names.join("·")}에 사는 분만 신청할 수 있어요`,
+  residenceWorkAction: (names: readonly string[]) => `${names.join("·")}에서 일하거나 학교에 다니면 신청할 수 있어요`,
+  residenceCheckAction: "공고문에서 거주 조건을 확인해 주세요",
+  childBonusAction: (percent: number) => `자녀가 있어 기준이 ${percent}% 올라가면 신청할 수 있어요. 공고문에서 확인해 주세요`,
+} as const;
+
 /** 변경 4 신청 대상이 막힌 공고 사유 (U2 domain-entities "변경 요청 4") */
 export const AUDIENCE_MSG: Readonly<Record<NoticeAudience, string>> = {
   dormitory: "기업체 기숙사 공고예요. 회사가 직원을 위해 신청해요",

@@ -235,3 +235,60 @@ U3가 지역·대상을 채운 뒤의 기대 결과:
 | P-C4-6 | 분류 | 제목에 고령자·어르신이 없으면 `*_senior`로 분류하지 않는다. 고령자 말을 더하면 `*_unknown` → `*_senior`만 바뀐다 | Invariant |
 
 **예시 테스트로 고정할 시나리오** (PBT-10): 위 9건(지역·대상 채운 상태), "경기 전체" 선택 + 시·도까지만 공고 → 보임, 부천시만 + 시·도까지만 공고 → 숨김, 행복주택 청년·신혼·고령자 공고 → 두 가구 모두 보임, 은평 홀몸어르신 은빛주택 → 부모님 보임·신혼 숨김.
+
+## 9. 변경 요청 5 (2026-12-08) — 시·군 거주 조건·신혼 임대 소득
+
+> 근거: requirements §12, business-rules §13, 계획 답 Q1~Q3 = A
+
+### 9.1 바뀌는 모듈
+
+| 모듈 | 바뀌는 것 |
+|---|---|
+| `domain/requirements.ts` | `residence.sigunguIn`·`workOrSchoolAllowed`, `income.dualIncomePercentBySize`·`childBonus`, `asset.childBonus` 형식·검증 |
+| `eligibility/criteria/simple.ts` | `evaluateResidence` 시·군 분기(BR-U2-F2~F8), `evaluateAsset` 자녀 가산(F22) |
+| `eligibility/criteria/income.ts` | 맞벌이 크기별(F10·F11), 자녀 가산(F21·F24) |
+| `eligibility/messages.ts` | 시·군 거주 사유·행동, 자녀 가산 행동 문구 |
+| 판정 결과 | `residenceNote`(U5 조건 한 줄, F9) |
+
+### 9.2 판정 흐름 변화
+
+```
+evaluateResidence(req, profile)
+  ├─ req.sigunguIn 없음 → 지금(시도 단위)
+  └─ 있음
+       ├─ 사는 시도 없음 → unknown residence_unknown
+       ├─ (시도, 시·군) 일치 → eligible
+       ├─ 사는 시·군 없음(시도는 일치) → unknown residence_sigungu_unknown
+       └─ 그 밖 → unknown (직장 인정 true: residence_sigungu_work / 아니면 residence_sigungu_outside)
+
+judgeIncome(req, profile)
+  limit = 일반 또는 맞벌이(크기별 우선) 한도 → 안이면 eligible (지금)
+  넘음 → childBonus·자녀 있음·(기준+가산) 한도 안 → unknown income_child_bonus
+        → 아니면 지금처럼 over() (미충족 또는 추첨 확인 필요)
+```
+
+텍스트 대안: 거주 조건에 시·군 목록이 있으면 일치할 때만 충족, 나머지는 모두 확인 필요(미충족 없음). 소득은 맞벌이 크기별 기준을 먼저 보고, 기준을 넘어도 자녀 가산 안이면 확인 필요.
+
+### 9.3 예시 — 안양 281번 (청년임대주택 삼신6차·비산초교, U3가 채운 값 가정)
+
+요건(공고문 AI): `residence = { sidoIn: ["경기"], sigunguIn: [{ 경기, 안양시 }], workOrSchoolAllowed: true }`, 소득 `percent 100, percentBySize {2: 110}, dualIncomePercent 120, dualIncomePercentBySize {2: 130}, childBonus {10, 20}`, 자산 `34,500만 원, childBonus {10, 20}`, 자동차 4,542만 원, 혼인 7년·예비신혼 허용. 대상 = 청년 + 신혼(U3 C5-D4).
+
+| 가구 | 거주 | 소득 예 | 공고 판정 | 피드 |
+|---|---|---|---|---|
+| 신혼(부천 거주, 2인 맞벌이, 월 합계 = 2인 125%) | 확인 필요 "안양시에서 일하거나 학교에 다니면…" | 충족(2인 맞벌이 130% 안 — 지금 규칙이면 120%로 미충족) | 확인 필요 | 보임 (관심 지역 안양) + 조건 한 줄 |
+| 신혼(안양 거주, 2인 외벌이, 2인 115%, 자녀 1명) | 충족 | 확인 필요 "자녀가 있어 기준이 10% 올라가면…" | 확인 필요 | 보임 |
+| 신혼(부천 거주, 소득 2인 맞벌이 140%, 자녀 없음) | 확인 필요 | 미충족 | 미충족 | 빠짐 |
+| 노부부 | — | — | 미충족 (대상 청년·신혼, 변경 4 BR-U2-E10) | 빠짐 |
+
+### 9.4 테스트 가능한 속성 (PBT-01)
+
+| # | 대상 | 속성 | 종류 |
+|---|---|---|---|
+| P-C5-1 | 거주 | `sigunguIn`이 있는 요건의 거주 판정은 eligible 또는 unknown뿐(ineligible 없음) — 임의 가구·임의 시·군 목록 | Invariant |
+| P-C5-2 | 거주 | 가구의 (시도, 시·군)을 `sigunguIn`에 더하면 판정이 eligible이 된다 | Invariant |
+| P-C5-3 | 소득 | `dualIncomePercentBySize[n]`을 올리면 판정이 eligible → 다른 값으로 나빠지지 않는다 | Monotonicity |
+| P-C5-4 | 소득·자산 | `childBonus`가 있을 때의 판정은 없을 때보다 나쁘지 않다(순서: eligible > unknown > ineligible), eligible은 그대로 | Monotonicity |
+| P-C5-5 | 회귀 | 새 칸이 없는 요건: 변경 5 판정 = 변경 4 판정(새 칸을 지운 요건과 비교) | Invariant |
+| P-C5-6 | 형식 | 올바른 새 요건을 만들어 `validateRequirements`에 넣으면 같은 값(정리된 이름)으로 돌아온다. `sigunguIn`의 시도가 `sidoIn` 밖이면 null | Round-trip + Invariant |
+
+**예시 테스트로 고정할 시나리오** (PBT-10): 위 9.3 표 네 가구, 시·군 이름 정리("화성특례시" → 화성시), 시·군 여럿 사유("안양시·군포시").

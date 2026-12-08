@@ -327,3 +327,40 @@
 | ID | 규칙 |
 |---|---|
 | BR-U2-E30 | 노부부 판정이 바뀌는 곳은 ① 대상이 막힌 공고 ② 시·도까지만 공고의 `inDistrict` 두 가지뿐. 그 밖(`audiences = ∅`, 지역 확인된 공고)은 변경 3 결과와 같다(공급유형 이름은 제외) |
+
+## 13. 변경 요청 5 (2026-12-08) — 시·군 거주 조건·신혼 임대 소득
+
+> 근거: requirements §12 (C5-D5, FR-C5-10~13), 계획 답 Q1=A·Q2=A·Q3=A. 형식은 domain-entities "변경 요청 5".
+
+### 13.1 시·군 거주 조건 (Q1=A)
+
+| ID | 규칙 |
+|---|---|
+| BR-U2-F1 | `residence.sigunguIn`이 없으면 BR-U2-51 그대로(시도 단위: 안이면 충족, 밖이면 미충족) |
+| BR-U2-F2 | `sigunguIn`이 있으면 시도 단위 판정 대신 아래 표. **어느 경우에도 미충족을 내지 않는다** — 시·군 조건 때문에 공고가 피드·알림에서 빠지지 않는다 (C5-D5) |
+| BR-U2-F3 | 가구 사는 시도(`residence.sido`)가 없으면 확인 필요 `residence_sigungu_unknown`(시·군 조건 코드로 묶어 조건 한 줄이 늘 보이게 — 코드 단계에서 정함), 행동 "설정에서 사는 곳을 입력해 주세요" |
+| BR-U2-F4 | 가구의 (시도, 시·군)이 `sigunguIn` 중 하나와 같으면 충족 `residence_sigungu_ok` |
+| BR-U2-F5 | 시도는 목록 안인데 사는 시·군이 없으면 확인 필요 `residence_sigungu_unknown`, 행동 "설정에서 사는 시·군을 입력해 주세요" |
+| BR-U2-F6 | 다른 시·군(또는 다른 시도)이고 `workOrSchoolAllowed = true` → 확인 필요 `residence_sigungu_work`, 행동 "안양시에서 일하거나 학교에 다니면 신청할 수 있어요" |
+| BR-U2-F7 | 다른 시·군이고 `workOrSchoolAllowed = false`·`"unknown"` → 확인 필요 `residence_sigungu_outside`, 행동 "공고문에서 거주 조건을 확인해 주세요" (Q1=A — AI가 직장 인정을 놓쳐도 빠지지 않게) |
+| BR-U2-F8 | 사유 문구: `workOrSchoolAllowed = true` → "안양시에 살거나 일하거나 학교에 다니는 분만 신청할 수 있어요", 아니면 "안양시에 사는 분만 신청할 수 있어요". 시·군이 여럿이면 "·"로 잇는다(예: "안양시·군포시"). 시·군 이름은 시도 없이 |
+| BR-U2-F9 | 시·군 조건 사유는 카드·상세의 "조건 한 줄"로도 쓴다(U5, FR-C5-12) — 판정 결과에 `residenceNote`(사유 문구)를 함께 넘긴다. 공고 안 주택형마다 같으면 하나만 |
+
+### 13.2 신혼 임대 소득·자산 (Q2=A, Q3=A)
+
+| ID | 규칙 |
+|---|---|
+| BR-U2-F10 | 맞벌이 기준 % = `dualIncomePercentBySize[세대원 수]` ?? `dualIncomePercent` (BR-U2-D23 보완). 판정 흐름은 지금과 같다(배우자 소득 있음이면 맞벌이 기준, 모르면 확인 필요) |
+| BR-U2-F11 | `dualIncomePercentBySize`만 있고 `dualIncomePercent`가 없으면, 그 크기에 값이 없는 가구는 맞벌이 기준 없음으로 본다 |
+| BR-U2-F20 | 자녀 수 = 신혼 가구 `newlywed.children`(모르면 0), 노부부 가구 0. 가산 % = 0명 → 0, 1명 → `one`, 2명 이상 → `twoPlus` |
+| BR-U2-F21 | 소득: 적용 기준(일반 또는 맞벌이)을 넘고, `childBonus`가 있고 가산 % > 0이며, (적용 기준 % + 가산 %p)로 다시 구한 한도 안이면 **확인 필요** `income_child_bonus`, 행동 "자녀가 있어 기준이 {가산}% 올라가면 신청할 수 있어요. 공고문에서 확인해 주세요". 넘으면 지금처럼 미충족(또는 `overLottery` 확인 필요). 소득 표가 없어 한도를 못 구하면 가산은 보지 않는다 |
+| BR-U2-F22 | 자산: 총자산 > `maxManwon`이고 `childBonus`가 있고 총자산 ≤ `maxManwon × (1 + 가산/100)`이면 확인 필요 `asset_child_bonus`, 같은 행동 문구. 자동차는 가산 없음 |
+| BR-U2-F23 | 가산은 확인 필요만 만든다 — 기준 안인 가구의 충족은 그대로, 가산을 더해도 넘는 가구는 미충족 그대로 (Q3=A) |
+| BR-U2-F24 | 공고문 금액(`amountsWon`)으로 한도를 정한 경우에도 가산 판단은 소득 표로 구한 (기준 % + 가산 %p) 한도를 쓴다 |
+
+### 13.3 바뀌는 결과 범위
+
+| ID | 규칙 |
+|---|---|
+| BR-U2-F30 | 새 칸(`sigunguIn`·`workOrSchoolAllowed`·`dualIncomePercentBySize`·`childBonus`)이 없는 요건의 판정은 변경 4와 같다 — 기존 공고·표준 요건은 결과가 바뀌지 않는다. 바뀌는 것은 U3가 새 칸을 채운 공고(새 수집·다시 분석)뿐 |
+| BR-U2-F31 | 노출 조건(K5)·`isVisible`·관심 지역·대상 숨김은 그대로 |
