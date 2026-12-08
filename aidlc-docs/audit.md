@@ -2346,3 +2346,19 @@
 **Context**: 변경 요청 5, Build and Test
 
 ---
+
+## 변경 요청 5 — Build and Test: 운영 반영, 281 추출 문제 발견
+**Timestamp**: 2026-12-08T04:34:10Z
+**User Input**: (없음)
+**AI Response**: "E2E 95+3 건너뜀, pgTAP 211. 운영: CLI 다시 연결 → 0017 db push → functions deploy collect·analyze·dispatch → git push cfa4cbd..ecde0e3(health 200, 번들에 새 버튼 글) → crawl 수동(안양 1 저장) → analyze 수동(281 판 4 완료, 다시 분석 3건 Gemini 503). 신혼 기기 281 확인 필요(보임), 노부부 기기 숨김. 발견: 281 AI 추출이 공고문과 다름 — 신혼 줄이 분양 신혼 특공으로 분류(분류 규칙이 줄 이름만 봄), 공공분양 소득 값(140/160%), 안양시 거주 조건 없음, 청년 줄 만 65세. 처리 방법 사용자에게 질문"
+**Context**: 변경 요청 5, Build and Test
+
+---
+
+## 변경 요청 5 — Build and Test: 281 추출 처리 결정
+**Timestamp**: 2026-12-08T04:37:07Z
+**User Input**: "한국어로 말해야 알아듣지" (첫 질문이 영어), 다시 물은 뒤 "둘 다 고치고 다시 분석 (권장)"
+**AI Response**: "U3 보완: ① 임대 공고의 '신혼부부' 줄은 신혼부부 몫 임대로 분류(공고 제목 함께 봄) ② AI 지시문 — 공고문 값만, 절 전체 거주 조건은 모든 줄에, 나이는 공고문 값. 테스트 → analyze 다시 배포 → 281 다시 분석 → PDF와 대조"
+**Context**: 변경 요청 5, Build and Test — U3 보완
+
+---

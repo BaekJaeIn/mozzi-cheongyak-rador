@@ -72,6 +72,17 @@ const toJson = (r: Requirements) => r as unknown as JsonObject;
 const standardOf = (standards: StandardRequirements, type: SupplyTypeCode): Requirements =>
   standards[type] ?? { unclassified: true };
 
+/**
+ * 추출 줄의 공급유형. 모르면 공고 공급유형(BR-U3-65).
+ * 변경 5 BR-U3-F64: 임대 공고의 "신혼부부" 줄은 줄 이름에 "행복주택" 등이 없어도 신혼부부 몫 임대 — 분양 신혼 특공으로 보지 않는다
+ */
+export function unitSupplyType(base: Pick<BundleBase, "supplyType" | "tenure">, supplyTypeText: string): SupplyTypeCode {
+  const own = classifySupplyType({ text: supplyTypeText });
+  if (own === "other") return base.supplyType;
+  if (own === "newlywed_special_supply" && base.tenure === "rent") return "rental_newlywed_supply";
+  return own;
+}
+
 /** BR-U3-65: 추출 주택형이 있으면 주택형마다, 없으면 공고 공급유형으로 1개 (표준 요건) */
 export function buildUnits(base: BundleBase, extraction: NoticeExtraction | null, standards: StandardRequirements): NoticeBundle["units"] {
   const units = extraction?.isNotice ? extraction.units : [];
@@ -90,8 +101,7 @@ export function buildUnits(base: BundleBase, extraction: NoticeExtraction | null
     ];
   }
   return units.map((u) => {
-    const own = classifySupplyType({ text: u.supplyTypeText });
-    const type = own === "other" ? base.supplyType : own;
+    const type = unitSupplyType(base, u.supplyTypeText);
     const standard = standardOf(standards, type);
     return {
       label: u.label,

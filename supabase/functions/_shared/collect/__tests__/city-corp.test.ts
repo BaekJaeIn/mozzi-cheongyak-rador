@@ -361,3 +361,30 @@ describe("공고문 AI 추출 변환 — 안양 281 신혼부부 몫 (BR-U3-F60~
     expect(income).not.toHaveProperty("childBonus");
   });
 });
+
+describe("Build and Test 보완 — 281 운영 분석에서 찾은 것 (BR-U3-F64·F65)", () => {
+  it("임대 공고의 '신혼부부' 줄은 신혼부부 몫 임대, 분양 공고는 그대로 신혼 특공 (F64)", async () => {
+    const { unitSupplyType } = await import("../bundle.ts");
+    const rent = { supplyType: "happy_unknown" as const, tenure: "rent" as const };
+    expect(unitSupplyType(rent, "59형 신혼부부·한부모가족")).toBe("rental_newlywed_supply");
+    expect(unitSupplyType(rent, "행복주택 신혼부부·한부모가족")).toBe("rental_newlywed_supply");
+    expect(unitSupplyType(rent, "59형 청년")).toBe("happy_unknown");
+    expect(unitSupplyType({ supplyType: "public_sale_general", tenure: "sale" }, "59형 신혼부부")).toBe("newlywed_special_supply");
+  });
+
+  it("거주 시·군 표기의 괄호 설명은 빼고 맞춘다", () => {
+    expect(flatToRequirements({ residenceSido: ["경기"], residenceSigungu: ["안양시(거주지·재학·직장)"] })?.residence).toEqual({
+      sidoIn: ["경기"],
+      sigunguIn: [{ sido: "경기", sigungu: "안양시" }],
+    });
+  });
+
+  it("지시문: 공고문 값만, 절 머리 조건은 계층 줄마다, 나이는 공고문 값 (F65)", async () => {
+    const { buildUserPrompt } = await import("../prompt.ts");
+    const text = buildUserPrompt({ title: "청년임대주택(행복주택) 예비입주자 모집 공고", supplyTypeHint: "행복주택" });
+    expect(text).toContain("모든 값은 이 공고문에 적힌 것만");
+    expect(text).toContain("절 머리에 한 번 적힌 조건");
+    expect(text).toContain("고령자 대상 unit이 아니면 65를 넣지 않는다");
+    expect(text).toContain("\"행복주택 신혼부부·한부모가족\"");
+  });
+});

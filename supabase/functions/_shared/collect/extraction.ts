@@ -42,12 +42,13 @@ function residenceSigunguOf(value: unknown, sidoIn: readonly string[]): { sido: 
   const out: { sido: string; sigungu: string }[] = [];
   for (const v of value) {
     if (typeof v !== "string" || v.trim() === "" || v.length > 40) continue;
+    const name = v.replace(/[(（][^)）]*[)）]/g, " ").trim(); // "안양시(거주지·직장)" → "안양시"
     // "광주시"(경기)는 시도 찾기에서 광주광역시로 읽히므로 수도권 밖으로 읽히면 아래 방법으로 다시 (시·군은 이름이 정확히 같아야 맞음)
-    const named = findSido(v);
+    const named = findSido(name);
     const namedSido = named ? normalizeSido(named) : null;
-    const sido = isCapitalSido(namedSido) ? namedSido : capitalSidoIn.length === 1 ? capitalSidoIn[0]! : uniqueCapitalSido(v);
+    const sido = isCapitalSido(namedSido) ? namedSido : capitalSidoIn.length === 1 ? capitalSidoIn[0]! : uniqueCapitalSido(name);
     if (!isCapitalSido(sido)) continue;
-    const sigungu = matchCapitalSigungu(sido, v, v);
+    const sigungu = matchCapitalSigungu(sido, name, name);
     if (sigungu && !out.some((p) => p.sido === sido && p.sigungu === sigungu)) out.push({ sido, sigungu });
   }
   return out;
