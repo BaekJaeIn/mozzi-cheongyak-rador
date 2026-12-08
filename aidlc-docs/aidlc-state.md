@@ -75,8 +75,8 @@
 
 ## Current Status
 - **Lifecycle Phase**: CONSTRUCTION (변경 요청 5)
-- **Current Stage**: Build and Test (변경 요청 5)
-- **Next Stage**: 변경 요청 5 완료 (휴대폰 확인)
+- **Current Stage**: 변경 요청 5 완료 (2026-12-08)
+- **Next Stage**: 없음 — 다음 변경 요청 대기 (휴대폰 확인은 사용자)
 
 ## Unit Progress (CONSTRUCTION, 순서대로)
 | Unit | FD | NFR-R | NFR-D | Infra | Code | 상태 |
@@ -133,5 +133,5 @@
 - [x] U3 Code Generation (2026-12-08 승인, 커밋 a85f89f; pgTAP은 Build and Test에서)
 - [x] U5 Functional Design (2026-12-08 승인, Q1~Q3 = A)
 - [x] U5 Code Generation (2026-12-08 승인, 커밋 1751257; E2E는 Build and Test에서)
-- [ ] Build and Test (변경 5) — 운영 반영·281 보완 완료, 승인 대기 (휴대폰 확인은 사용자)
+- [x] Build and Test (변경 5) — 2026-12-08 승인 (운영 반영 0017·함수·push 11758e1, 281 다시 분석). 남은 것: 사용자 휴대폰 확인, 다음 날 05:10 crawl 기록
 - 계획: U2(FD·Code) → U3(FD·Code) → U5(FD 작게·Code) → Build and Test
